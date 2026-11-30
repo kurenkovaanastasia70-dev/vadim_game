@@ -472,6 +472,20 @@ class Ghost:
         self.patrol_speed = self.base_patrol_speed * multiplier
         self.chase_speed = self.base_chase_speed * multiplier
         self.search_speed = self.base_search_speed * multiplier
+
+    def apply_debug_profile(self, ghost_kind, abilities, multiplier=1.0):
+        """Change the live ghost's type without moving it or resetting its FSM."""
+        self.ghost_kind = ghost_kind
+        self.display_name = (abilities.get("display_name") or "").strip() or ghost_kind
+        for key in ("can_fly", "can_walk", "can_phase_walls", "can_teleport",
+                    "amp", "ultraviolet", "ghostorb", "radio", "freezing_temperature"):
+            setattr(self, key, bool(abilities.get(key, False)))
+        self.activity_gain = _to_float(abilities.get("activity_gain"), 1.0)
+        self.base_speed = _to_float(abilities.get("speed"), 3.0) * GHOST_SPEED_SCALE
+        self.base_patrol_speed = _to_float(abilities.get("patrol_speed"), 2.0) * GHOST_SPEED_SCALE
+        self.base_chase_speed = _to_float(abilities.get("chase_speed"), 2.0) * GHOST_SPEED_SCALE
+        self.base_search_speed = _to_float(abilities.get("search_speed"), 2.0) * GHOST_SPEED_SCALE
+        self.set_difficulty_speed_multiplier(multiplier)
     
     def _load_spawn_animation(self):
         """Загрузка анимации спавна из GIF"""

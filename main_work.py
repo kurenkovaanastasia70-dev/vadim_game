@@ -579,6 +579,7 @@ class Game:
     def is_gameplay_paused(self):
         return bool(
             self.developer_mode.scenario_picker_open
+            or self.developer_mode.controls.open
             or self.show_save_prompt
             or self.journal_open
             or getattr(self, "achievements_panel_open", False)
@@ -1462,8 +1463,10 @@ class Game:
             limit = get_max_carried_items(self)
             self._show_game_info(f"Инвентарь полон: максимум {limit} предмета.", 1200)
             return False
-        if self.player_money >= cost and (is_consumable or not self.inventory.get(item_name, False)):
-            self.player_money -= cost
+        free_shop = self.developer_mode.enabled and self.developer_mode.free_shop
+        if (free_shop or self.player_money >= cost) and (is_consumable or not self.inventory.get(item_name, False)):
+            if not free_shop:
+                self.player_money -= cost
             self.inventory[item_name] = True
             if item_name == "фонарик":
                 self.flashlight_on = True
@@ -1855,7 +1858,7 @@ class Game:
         elif self.state == GameState.BOOST_PICK:
             self.moving = False
             draws.draw_boost_pick(self)
-        if self.state == GameState.GAME or self.developer_mode.scenarios.current:
+        if self.state in (GameState.GAME, GameState.SHOP) or self.developer_mode.scenarios.current:
             self.developer_mode.draw(self.screen, self)
         # Отображаем информационное сообщение поверх всех экранов
         if self.info_message and pygame.time.get_ticks() < self.info_until:

@@ -23,6 +23,8 @@ coverage_html/
 
 # Lesson materials (local only — keep out of git index)
 lesson_activity_checklist.md
+lesson_activity_check.md
+library_presentation.html
 local_lessons/*.html
 local_lessons/*.md
 local_lessons/callback_getattr_callable.ipynb

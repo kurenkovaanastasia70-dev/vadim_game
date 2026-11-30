@@ -75,7 +75,7 @@ def update_player_movement(game):
     current_time = pygame.time.get_ticks()
     
     # Уменьшаем задержку для более плавного движения
-    move_delay = game.move_delay//2  # Делим на 2 для плавности
+    move_delay = max(1, int(game.move_delay / (2 * getattr(game.developer_mode, "speed_multiplier", 1.0))))
     
     if current_time - game.move_timer >= move_delay:
         dx, dy = 0, 0
