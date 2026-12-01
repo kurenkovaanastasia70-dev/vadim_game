@@ -1181,6 +1181,50 @@ class Game:
             self.save_game(self.selected_save_slot)
         return True
 
+    def available_developer_levels(self):
+        """Return registered levels whose JSON files are present."""
+        levels = sorted(
+            level_config.get_level_index().values(),
+            key=lambda meta: int(meta.get("number", 0)),
+        )
+        return [
+            meta for meta in levels
+            if level_config.get_level_file_path(meta["id"])
+            and os.path.isfile(level_config.get_level_file_path(meta["id"]))
+        ]
+
+    def switch_developer_level(self, level_id):
+        """Start an available level as a fresh developer-mode session."""
+        if not self.developer_mode.enabled:
+            return False
+        meta = next(
+            (row for row in self.available_developer_levels() if row["id"] == level_id),
+            None,
+        )
+        if meta is None or level_id == self.current_level_id:
+            return False
+
+        self.player_level = int(meta["number"])
+        self.current_level_id = level_id
+        self.win_next_level_id = None
+        self.win_report = {}
+        self.reset_inventory()
+        self.apply_equipped_boost_inventory()
+        self.reset_photo_camera()
+        self.reset_journal_evidence()
+        self.loaded_journal_evidence = None
+        self.loaded_inventory_runtime = None
+        self.loaded_hunt_state = None
+        self.loaded_ghost_state = None
+        self.loaded_activity_state = None
+        self.loaded_sanity_state = None
+        self.reset_ghost_activity()
+        self.state_stack.clear()
+        self.change_state(GameState.GAME)
+        self.reset_player_position()
+        self.load_level_for_current_level()
+        return True
+
     def restart_current_level(self):
         """Начать заново после поражения или повторить уровень после победы."""
         previous_ghost_kind = None

@@ -5,7 +5,7 @@ import pygame
 
 class GameControls:
     SPEEDS = tuple(step / 4 for step in range(2, 17))
-    WIDTH, HEIGHT = 680, 640
+    WIDTH, HEIGHT = 680, 720
     BACK = (13, 23, 30)
     CARD = (29, 43, 50)
     TEXT = (237, 247, 243)
@@ -41,13 +41,16 @@ class GameControls:
             "speed_card": rect(24, 102, 632, 102),
             "hp_card": rect(24, 212, 632, 102),
             "ghost_card": rect(24, 322, 632, 102),
-            "free_card": rect(24, 432, 632, 136),
+            "level_card": rect(24, 432, 632, 92),
+            "free_card": rect(24, 532, 632, 136),
             "speed_slider": rect(50, 174, 580, 22),
             "hp_slider": rect(50, 284, 580, 22),
             "ghost_slider": rect(50, 394, 580, 22),
-            "free_shop": rect(536, 444, 94, 42),
-            "immortal": rect(536, 512, 94, 42),
-            "close": rect(530, 589, 126, 35),
+            "level_prev": rect(390, 451, 42, 42),
+            "level_next": rect(588, 451, 42, 42),
+            "free_shop": rect(536, 544, 94, 42),
+            "immortal": rect(536, 612, 94, 42),
+            "close": rect(530, 675, 126, 35),
         }
 
     @staticmethod
@@ -80,6 +83,14 @@ class GameControls:
             self.free_shop = not self.free_shop
         elif action == "immortal":
             self.immortal = not self.immortal
+        elif action in ("level_prev", "level_next"):
+            levels = game.available_developer_levels()
+            current = next(
+                (index for index, row in enumerate(levels)
+                 if row["id"] == game.current_level_id), -1)
+            target = current + (-1 if action == "level_prev" else 1)
+            if 0 <= target < len(levels):
+                game.switch_developer_level(levels[target]["id"])
         elif action == "close":
             self.open = False
             self.dragging = None
@@ -113,7 +124,7 @@ class GameControls:
                     self._set_slider(action, event.pos, rects[action], game)
                     break
             else:
-                for action in ("free_shop", "immortal", "close"):
+                for action in ("level_prev", "level_next", "free_shop", "immortal", "close"):
                     if rects[action].collidepoint(event.pos):
                         self.apply(action, game)
                         break
@@ -206,6 +217,31 @@ class GameControls:
             self._fit_right(screen, value, value_rect, max(14, px(22)))
             self._slider(screen, rects[slider_key], fraction, scale, stops)
 
+        levels = game.available_developer_levels()
+        level_index = next(
+            (index for index, row in enumerate(levels)
+             if row["id"] == game.current_level_id), -1)
+        level_card = rects["level_card"]
+        pygame.draw.rect(screen, self.CARD, level_card, border_radius=px(12))
+        pygame.draw.rect(screen, (47, 69, 72), level_card,
+                         max(1, px(1)), border_radius=px(12))
+        text("УРОВЕНЬ", 44, 444, 18, self.ACCENT, True)
+        text(f"Доступно уровней: {len(levels)}", 44, 473, 17, self.MUTED)
+        level_name = levels[level_index].get("name", "Уровень") if level_index >= 0 else "Нет уровня"
+        self._fit_right(screen, level_name,
+                        pygame.Rect(x+px(442), y+px(453), px(136), px(38)),
+                        max(14, px(19)))
+        for action, symbol, enabled in (
+            ("level_prev", "‹", level_index > 0),
+            ("level_next", "›", level_index + 1 < len(levels)),
+        ):
+            button = rects[action]
+            pygame.draw.rect(screen, (46, 99, 79) if enabled else (48, 65, 69),
+                             button, border_radius=px(9))
+            image = self._font(max(18, px(32)), True).render(
+                symbol, True, self.TEXT if enabled else self.MUTED)
+            screen.blit(image, image.get_rect(center=button.center))
+
         free_card = rects["free_card"]
         pygame.draw.rect(screen, self.CARD, free_card, border_radius=px(12))
         pygame.draw.rect(screen, (47, 69, 72), free_card, max(1, px(1)), border_radius=px(12))
@@ -213,8 +249,8 @@ class GameControls:
                          (free_card.left+px(20), free_card.top+px(67)),
                          (free_card.right-px(20), free_card.top+px(67)), max(1, px(1)))
         for action, label, description, top, value in (
-            ("free_shop", "БЕСПЛАТНЫЙ МАГАЗИН", "Покупки без списания денег", 444, self.free_shop),
-            ("immortal", "БЕССМЕРТИЕ", "Призрак не отнимает HP", 512, self.immortal),
+            ("free_shop", "БЕСПЛАТНЫЙ МАГАЗИН", "Покупки без списания денег", 544, self.free_shop),
+            ("immortal", "БЕССМЕРТИЕ", "Призрак не отнимает HP", 612, self.immortal),
         ):
             text(label, 44, top, 18, self.ACCENT, True)
             text(description, 44, top+27, 17, self.MUTED)
@@ -228,7 +264,7 @@ class GameControls:
             text("ВКЛ" if value else "ВЫКЛ", 466, top+11, 17,
                  self.ACCENT if value else self.MUTED, True)
 
-        text("Перетащите ползунок, чтобы изменить значение", 26, 597, 16, self.MUTED)
+        text("Уровни с файлами доступны для выбора", 26, 685, 16, self.MUTED)
         close = rects["close"]
         pygame.draw.rect(screen, (49, 90, 79), close, border_radius=px(8))
         pygame.draw.rect(screen, (85, 154, 128), close, max(1, px(1)), border_radius=px(8))

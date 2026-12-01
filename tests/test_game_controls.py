@@ -1,6 +1,7 @@
 import os
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame
@@ -8,6 +9,7 @@ import pygame
 from devtools.game_controls import GameControls
 from devtools.developer_mode import DeveloperMode
 from main_work import Game
+from gamestate import GameState
 
 
 class GameControlsTests(unittest.TestCase):
@@ -126,6 +128,37 @@ class GameControlsTests(unittest.TestCase):
         self.assertTrue(Game.take_ghost_hit(game, 1000))
         self.assertEqual(game.player_hp, 0)
         self.assertIn("game_over", events)
+
+    def test_level_picker_uses_existing_files_and_loads_a_fresh_level(self):
+        game = Game()
+        game.set_state(GameState.GAME)
+        game.developer_mode.enabled = True
+        controls = game.developer_mode.controls
+        self.assertEqual(
+            [row["id"] for row in game.available_developer_levels()],
+            ["level_1", "level_2"],
+        )
+
+        with patch("level_config.get_level_file_path", side_effect=lambda level_id:
+                   None if level_id == "level_2" else "level1.json"):
+            controls.apply("level_next", game)
+        self.assertEqual(game.current_level_id, "level_1")
+
+        controls.open = True
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1,
+            pos=controls.rects(game.screen)["level_next"].center), game.screen, game)
+        self.assertEqual(game.current_level_id, "level_2")
+        self.assertEqual(game.player_level, 2)
+        self.assertEqual(game.state, GameState.GAME)
+        self.assertTrue(game.level_data)
+        self.assertEqual({task["id"] for task in game.tasks}, {"l2_salt_2", "l2_buy_2"})
+
+        controls.apply("level_next", game)
+        self.assertEqual(game.current_level_id, "level_2")
+        controls.apply("level_prev", game)
+        self.assertEqual(game.current_level_id, "level_1")
+        self.assertEqual({task["id"] for task in game.tasks}, {"l1_buy_1", "l1_radio_2"})
 
     def test_disabling_developer_mode_disables_speed_override(self):
         mode = DeveloperMode()
