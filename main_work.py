@@ -1555,6 +1555,20 @@ class Game:
             self.keys_pressed[key] = False
         self.set_state(GameState.GAME_OVER)
 
+    def take_ghost_hit(self, now):
+        """Apply contact damage once; return whether it ended the game."""
+        if self.developer_mode.immortal or now < self.hit_invincible_until:
+            return False
+        self.player_hp = max(0, self.player_hp - 1)
+        self.hit_invincible_until = now + 1500
+        self.increase_ghost_activity(12, "player_hit")
+        self.drain_sanity(10.0, reason="ghost_hit")
+        self.progress_event("take_hit", 1)
+        if self.player_hp <= 0:
+            self.enter_game_over()
+            return True
+        return False
+
     def load_saves(self):
         empty_saves = {"slot1": None, "slot2": None, "slot3": None}
         self.global_money = 0
@@ -1817,14 +1831,8 @@ class Game:
                         self.drain_sanity(2.0, reason="item_throw")
                 # Столкновение с приведением — отнимаем HP
                 now = pygame.time.get_ticks()
-                if self.ghost_manager.check_player_collision(self.player_rect) and now >= self.hit_invincible_until:
-                    self.player_hp = max(0, self.player_hp - 1)
-                    self.hit_invincible_until = now + 1500
-                    self.increase_ghost_activity(12, "player_hit")
-                    self.drain_sanity(10.0, reason="ghost_hit")
-                    self.progress_event("take_hit", 1)
-                    if self.player_hp <= 0:
-                        self.enter_game_over()
+                if self.ghost_manager.check_player_collision(self.player_rect):
+                    if self.take_ghost_hit(now):
                         draws.draw_game_over(self)
                         pygame.display.flip()
                         return

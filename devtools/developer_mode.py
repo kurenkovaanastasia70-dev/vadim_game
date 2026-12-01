@@ -238,6 +238,10 @@ class DeveloperMode:
     def free_shop(self):
         return self.controls.free_shop
 
+    @property
+    def immortal(self):
+        return self.enabled and self.controls.immortal
+
     def handle_event(
         self, event: pygame.event.Event, screen: Optional[pygame.Surface] = None, game=None
     ) -> bool:

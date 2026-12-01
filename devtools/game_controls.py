@@ -4,8 +4,8 @@ import pygame
 
 
 class GameControls:
-    SPEEDS = (0.5, 1.0, 1.5, 2.0)
-    WIDTH, HEIGHT = 680, 580
+    SPEEDS = tuple(step / 4 for step in range(2, 17))
+    WIDTH, HEIGHT = 680, 640
     BACK = (13, 23, 30)
     CARD = (29, 43, 50)
     TEXT = (237, 247, 243)
@@ -16,6 +16,7 @@ class GameControls:
         self.open = False
         self.speed_multiplier = 1.0
         self.free_shop = False
+        self.immortal = False
         self.dragging = None
         self.fonts = {}
 
@@ -40,12 +41,13 @@ class GameControls:
             "speed_card": rect(24, 102, 632, 102),
             "hp_card": rect(24, 212, 632, 102),
             "ghost_card": rect(24, 322, 632, 102),
-            "free_card": rect(24, 432, 632, 82),
+            "free_card": rect(24, 432, 632, 136),
             "speed_slider": rect(50, 174, 580, 22),
             "hp_slider": rect(50, 284, 580, 22),
             "ghost_slider": rect(50, 394, 580, 22),
-            "free_shop": rect(536, 450, 94, 46),
-            "close": rect(530, 531, 126, 35),
+            "free_shop": rect(536, 444, 94, 42),
+            "immortal": rect(536, 512, 94, 42),
+            "close": rect(530, 589, 126, 35),
         }
 
     @staticmethod
@@ -76,6 +78,8 @@ class GameControls:
             self._set_ghost(game, name)
         elif action == "free_shop":
             self.free_shop = not self.free_shop
+        elif action == "immortal":
+            self.immortal = not self.immortal
         elif action == "close":
             self.open = False
             self.dragging = None
@@ -109,7 +113,7 @@ class GameControls:
                     self._set_slider(action, event.pos, rects[action], game)
                     break
             else:
-                for action in ("free_shop", "close"):
+                for action in ("free_shop", "immortal", "close"):
                     if rects[action].collidepoint(event.pos):
                         self.apply(action, game)
                         break
@@ -181,7 +185,7 @@ class GameControls:
         names = self.ghost_names(game)
         ghost_index = names.index(ghost.ghost_kind) if ghost and ghost.ghost_kind in names else 0
         rows = (
-            ("speed_card", "СКОРОСТЬ ИГРОКА", "Шаги персонажа",
+            ("speed_card", "СКОРОСТЬ ИГРОКА", "От 0,5× до 4× · шаг 0,25×",
              f"{self.speed_multiplier:g}×", "speed_slider",
              self.SPEEDS.index(self.speed_multiplier)/(len(self.SPEEDS)-1), len(self.SPEEDS)),
             ("hp_card", "ЗДОРОВЬЕ", "Очки здоровья персонажа",
@@ -205,19 +209,26 @@ class GameControls:
         free_card = rects["free_card"]
         pygame.draw.rect(screen, self.CARD, free_card, border_radius=px(12))
         pygame.draw.rect(screen, (47, 69, 72), free_card, max(1, px(1)), border_radius=px(12))
-        text("БЕСПЛАТНЫЙ МАГАЗИН", 44, 444, 18, self.ACCENT, True)
-        text("Покупки без списания денег", 44, 473, 17, self.MUTED)
-        toggle = rects["free_shop"]
-        pygame.draw.rect(screen, (53, 141, 110) if self.free_shop else (64, 82, 87),
-                         toggle, border_radius=toggle.height//2)
-        pygame.draw.circle(screen, self.TEXT,
-                           (toggle.right-toggle.height//2 if self.free_shop
-                            else toggle.left+toggle.height//2, toggle.centery),
-                           max(4, toggle.height//2-px(5)))
-        text("ВКЛ" if self.free_shop else "ВЫКЛ", 466, 460, 17,
-             self.ACCENT if self.free_shop else self.MUTED, True)
+        pygame.draw.line(screen, (55, 78, 80),
+                         (free_card.left+px(20), free_card.top+px(67)),
+                         (free_card.right-px(20), free_card.top+px(67)), max(1, px(1)))
+        for action, label, description, top, value in (
+            ("free_shop", "БЕСПЛАТНЫЙ МАГАЗИН", "Покупки без списания денег", 444, self.free_shop),
+            ("immortal", "БЕССМЕРТИЕ", "Призрак не отнимает HP", 512, self.immortal),
+        ):
+            text(label, 44, top, 18, self.ACCENT, True)
+            text(description, 44, top+27, 17, self.MUTED)
+            toggle = rects[action]
+            pygame.draw.rect(screen, (53, 141, 110) if value else (64, 82, 87),
+                             toggle, border_radius=toggle.height//2)
+            pygame.draw.circle(screen, self.TEXT,
+                               (toggle.right-toggle.height//2 if value
+                                else toggle.left+toggle.height//2, toggle.centery),
+                               max(4, toggle.height//2-px(5)))
+            text("ВКЛ" if value else "ВЫКЛ", 466, top+11, 17,
+                 self.ACCENT if value else self.MUTED, True)
 
-        text("Перетащите ползунок, чтобы изменить значение", 26, 539, 16, self.MUTED)
+        text("Перетащите ползунок, чтобы изменить значение", 26, 597, 16, self.MUTED)
         close = rects["close"]
         pygame.draw.rect(screen, (49, 90, 79), close, border_radius=px(8))
         pygame.draw.rect(screen, (85, 154, 128), close, max(1, px(1)), border_radius=px(8))

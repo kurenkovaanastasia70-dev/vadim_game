@@ -36,7 +36,10 @@ class GameControlsTests(unittest.TestCase):
         for _ in range(10):
             controls.apply("speed_up", game)
             controls.apply("hp_up", game)
-        self.assertEqual(controls.speed_multiplier, 2.0)
+        self.assertEqual(controls.speed_multiplier, 3.5)
+        for _ in range(10):
+            controls.apply("speed_up", game)
+        self.assertEqual(controls.speed_multiplier, 4.0)
         self.assertEqual(game.player_hp, 5)
         controls.apply("ghost_next", game)
         self.assertEqual(changes[-1], ("b", {"display_name": "B"}, 1.12))
@@ -68,9 +71,16 @@ class GameControlsTests(unittest.TestCase):
         self.assertEqual(controls.speed_multiplier, 0.5)
         controls.handle_event(pygame.event.Event(
             pygame.MOUSEMOTION, pos=(screen.get_width(), speed.centery)), screen, game)
-        self.assertEqual(controls.speed_multiplier, 2.0)
+        self.assertEqual(controls.speed_multiplier, 4.0)
         controls.handle_event(pygame.event.Event(
             pygame.MOUSEBUTTONUP, button=1, pos=speed.midright), screen, game)
+
+        quarter_step = speed.left + round(speed.width * 3 / (len(controls.SPEEDS)-1))
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=(quarter_step, speed.centery)), screen, game)
+        self.assertEqual(controls.speed_multiplier, 1.25)
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=(quarter_step, speed.centery)), screen, game)
 
         hp = rects["hp_slider"]
         controls.handle_event(pygame.event.Event(
@@ -92,6 +102,30 @@ class GameControlsTests(unittest.TestCase):
         controls.handle_event(pygame.event.Event(
             pygame.MOUSEBUTTONDOWN, button=1, pos=rects["free_shop"].center), screen, game)
         self.assertTrue(controls.free_shop)
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=rects["immortal"].center), screen, game)
+        self.assertTrue(controls.immortal)
+
+    def test_immortality_blocks_contact_damage_until_developer_mode_is_disabled(self):
+        mode = DeveloperMode()
+        mode.enabled = True
+        mode.controls.immortal = True
+        events = []
+        game = SimpleNamespace(
+            developer_mode=mode, player_hp=1, hit_invincible_until=0,
+            increase_ghost_activity=lambda *args: events.append("activity"),
+            drain_sanity=lambda *args, **kwargs: events.append("sanity"),
+            progress_event=lambda *args: events.append("hit"),
+            enter_game_over=lambda: events.append("game_over"),
+        )
+        self.assertFalse(Game.take_ghost_hit(game, 1000))
+        self.assertEqual(game.player_hp, 1)
+        self.assertEqual(events, [])
+
+        mode.enabled = False
+        self.assertTrue(Game.take_ghost_hit(game, 1000))
+        self.assertEqual(game.player_hp, 0)
+        self.assertIn("game_over", events)
 
     def test_disabling_developer_mode_disables_speed_override(self):
         mode = DeveloperMode()
