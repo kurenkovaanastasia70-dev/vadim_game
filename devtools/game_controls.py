@@ -1,116 +1,225 @@
-"""Interactive controls for changing a running game's test conditions."""
+"""Developer menu for changing the current game session."""
 
 import pygame
 
+
 class GameControls:
     SPEEDS = (0.5, 1.0, 1.5, 2.0)
-    WIDTH, HEIGHT = 460, 316
+    WIDTH, HEIGHT = 680, 580
+    BACK = (13, 23, 30)
+    CARD = (29, 43, 50)
+    TEXT = (237, 247, 243)
+    MUTED = (158, 183, 180)
+    ACCENT = (111, 226, 180)
 
     def __init__(self):
         self.open = False
         self.speed_multiplier = 1.0
         self.free_shop = False
-        self.font = None
+        self.dragging = None
+        self.fonts = {}
+
+    @classmethod
+    def scale(cls, screen):
+        return min(1.0, (screen.get_width() - 24) / cls.WIDTH,
+                   (screen.get_height() - 24) / cls.HEIGHT)
 
     @classmethod
     def rects(cls, screen):
-        x = (screen.get_width() - cls.WIDTH) // 2
-        y = (screen.get_height() - cls.HEIGHT) // 2
+        scale = cls.scale(screen)
+        width, height = round(cls.WIDTH * scale), round(cls.HEIGHT * scale)
+        x = (screen.get_width() - width) // 2
+        y = (screen.get_height() - height) // 2
+
+        def rect(left, top, w, h):
+            return pygame.Rect(x + round(left * scale), y + round(top * scale),
+                               round(w * scale), round(h * scale))
+
         return {
-            "panel": pygame.Rect(x, y, cls.WIDTH, cls.HEIGHT),
-            "speed_down": pygame.Rect(x + 264, y + 72, 42, 34),
-            "speed_up": pygame.Rect(x + 388, y + 72, 42, 34),
-            "hp_down": pygame.Rect(x + 264, y + 122, 42, 34),
-            "hp_up": pygame.Rect(x + 388, y + 122, 42, 34),
-            "ghost_prev": pygame.Rect(x + 264, y + 172, 42, 34),
-            "ghost_next": pygame.Rect(x + 388, y + 172, 42, 34),
-            "free_shop": pygame.Rect(x + 264, y + 222, 166, 34),
-            "close": pygame.Rect(x + 332, y + 274, 98, 28),
+            "panel": pygame.Rect(x, y, width, height),
+            "speed_card": rect(24, 102, 632, 102),
+            "hp_card": rect(24, 212, 632, 102),
+            "ghost_card": rect(24, 322, 632, 102),
+            "free_card": rect(24, 432, 632, 82),
+            "speed_slider": rect(50, 174, 580, 22),
+            "hp_slider": rect(50, 284, 580, 22),
+            "ghost_slider": rect(50, 394, 580, 22),
+            "free_shop": rect(536, 450, 94, 46),
+            "close": rect(530, 531, 126, 35),
         }
 
     @staticmethod
     def ghost_names(game):
-        config = game.ghost_manager.abilities_config
-        return [name for name in config.profiles if name != "default"] or ["default"]
+        profiles = game.ghost_manager.abilities_config.profiles
+        return [name for name in profiles if name != "default"] or ["default"]
+
+    def _set_ghost(self, game, name):
+        ghost = game.ghost_manager.ghosts[0]
+        abilities = game.ghost_manager.abilities_config.get_profile(name)
+        ghost.apply_debug_profile(
+            name, abilities, game.difficulty_config()["ghost_speed_multiplier"])
 
     def apply(self, action, game):
         if action.startswith("speed_"):
             index = self.SPEEDS.index(self.speed_multiplier)
             delta = -1 if action == "speed_down" else 1
-            self.speed_multiplier = self.SPEEDS[max(0, min(len(self.SPEEDS) - 1, index + delta))]
+            self.speed_multiplier = self.SPEEDS[max(0, min(len(self.SPEEDS)-1, index+delta))]
         elif action.startswith("hp_"):
-            delta = -1 if action == "hp_down" else 1
-            game.player_hp = max(1, min(5, game.player_hp + delta))
+            game.player_hp = max(1, min(5, game.player_hp + (-1 if action == "hp_down" else 1)))
         elif action.startswith("ghost_"):
             ghosts = game.ghost_manager.ghosts
             if not ghosts:
                 return
-            ghost = ghosts[0]
             names = self.ghost_names(game)
-            index = names.index(ghost.ghost_kind) if ghost.ghost_kind in names else 0
-            delta = -1 if action == "ghost_prev" else 1
-            name = names[(index + delta) % len(names)]
-            abilities = game.ghost_manager.abilities_config.get_profile(name)
-            ghost.apply_debug_profile(name, abilities, game.difficulty_config()["ghost_speed_multiplier"])
+            index = names.index(ghosts[0].ghost_kind) if ghosts[0].ghost_kind in names else 0
+            name = names[(index + (-1 if action == "ghost_prev" else 1)) % len(names)]
+            self._set_ghost(game, name)
         elif action == "free_shop":
             self.free_shop = not self.free_shop
         elif action == "close":
             self.open = False
+            self.dragging = None
+
+    def _set_slider(self, action, pos, rect, game):
+        fraction = max(0.0, min(1.0, (pos[0] - rect.left) / max(1, rect.width)))
+        if action == "speed_slider":
+            self.speed_multiplier = self.SPEEDS[round(fraction * (len(self.SPEEDS)-1))]
+        elif action == "hp_slider":
+            game.player_hp = 1 + round(fraction * 4)
+        elif action == "ghost_slider" and game.ghost_manager.ghosts:
+            names = self.ghost_names(game)
+            name = names[round(fraction * (len(names)-1))]
+            if game.ghost_manager.ghosts[0].ghost_kind != name:
+                self._set_ghost(game, name)
 
     def handle_event(self, event, screen, game):
         if not self.open:
             return False
         if event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_F10):
             self.open = False
+            self.dragging = None
             return True
+        rects = self.rects(screen)
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for action, rect in self.rects(screen).items():
-                if action != "panel" and rect.collidepoint(event.pos):
-                    self.apply(action, game)
+            for action in ("speed_slider", "hp_slider", "ghost_slider"):
+                hit = rects[action].inflate(round(24 * self.scale(screen)),
+                                            round(18 * self.scale(screen)))
+                if hit.collidepoint(event.pos):
+                    self.dragging = action
+                    self._set_slider(action, event.pos, rects[action], game)
                     break
-        # A modal window: gameplay and shop must not receive clicks or keys behind it.
+            else:
+                for action in ("free_shop", "close"):
+                    if rects[action].collidepoint(event.pos):
+                        self.apply(action, game)
+                        break
+        elif event.type == pygame.MOUSEMOTION and self.dragging:
+            self._set_slider(self.dragging, event.pos, rects[self.dragging], game)
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            self.dragging = None
         return True
+
+    def _font(self, size, bold=False):
+        key = (size, bold)
+        if key not in self.fonts:
+            self.fonts[key] = pygame.font.SysFont("arial,dejavusans", size, bold=bold)
+        return self.fonts[key]
+
+    def _text(self, screen, value, x, y, size, color=None, bold=False):
+        image = self._font(size, bold).render(str(value), True, color or self.TEXT)
+        screen.blit(image, (x, y))
+
+    def _fit_right(self, screen, value, rect, size):
+        while size > 12 and self._font(size, True).size(str(value))[0] > rect.width:
+            size -= 1
+        image = self._font(size, True).render(str(value), True, self.TEXT)
+        screen.blit(image, image.get_rect(midright=(rect.right, rect.centery)))
+
+    def _slider(self, screen, rect, fraction, scale, stops):
+        cy = rect.centery
+        radius = max(5, round(9 * scale))
+        track = pygame.Rect(rect.left, cy - max(2, round(3*scale)),
+                            rect.width, max(4, round(6*scale)))
+        pygame.draw.rect(screen, (63, 83, 87), track, border_radius=3)
+        knob_x = rect.left + round(fraction * rect.width)
+        fill = pygame.Rect(track.left, track.top, max(0, knob_x-track.left), track.height)
+        if fill.width:
+            pygame.draw.rect(screen, self.ACCENT, fill, border_radius=3)
+        for index in range(stops):
+            dot_x = rect.left + round(rect.width * index / max(1, stops-1))
+            pygame.draw.circle(screen, (134, 161, 156), (dot_x, cy), max(2, round(3*scale)))
+        pygame.draw.circle(screen, (12, 38, 36), (knob_x, cy), radius+3)
+        pygame.draw.circle(screen, self.ACCENT, (knob_x, cy), radius)
+        pygame.draw.circle(screen, self.TEXT, (knob_x, cy), max(2, round(3*scale)))
 
     def draw(self, screen, game):
         if not self.open:
             return
-        if self.font is None:
-            self.font = pygame.font.Font(None, 27)
         rects = self.rects(screen)
-        veil = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
-        veil.fill((0, 0, 0, 175))
-        screen.blit(veil, (0, 0))
+        scale = self.scale(screen)
         panel = rects["panel"]
-        pygame.draw.rect(screen, (19, 29, 35), panel, border_radius=8)
-        pygame.draw.rect(screen, (105, 206, 166), panel, 2, border_radius=8)
-        self._text(screen, "СОСТОЯНИЕ ИГРЫ · F10", panel.x + 18, panel.y + 20)
+        x, y = panel.topleft
+
+        def px(value):
+            return round(value * scale)
+
+        def text(value, left, top, size, color=None, bold=False):
+            self._text(screen, value, x+px(left), y+px(top), max(12, px(size)), color, bold)
+
+        veil = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+        veil.fill((3, 10, 14, 205))
+        screen.blit(veil, (0, 0))
+        pygame.draw.rect(screen, (3, 12, 16), panel.move(0, px(8)), border_radius=px(20))
+        pygame.draw.rect(screen, self.BACK, panel, border_radius=px(20))
+        pygame.draw.rect(screen, (76, 134, 119), panel, max(1, px(2)), border_radius=px(20))
+        pygame.draw.rect(screen, self.ACCENT,
+                         pygame.Rect(x+px(24), y+px(25), px(5), px(54)), border_radius=px(3))
+        text("РЕЖИМ РАЗРАБОТЧИКА", 42, 24, 29, bold=True)
+        text("Меняйте параметры текущей игры  •  F10 или Esc — закрыть", 43, 62, 18, self.MUTED)
+
         ghost = game.ghost_manager.ghosts[0] if game.ghost_manager.ghosts else None
+        names = self.ghost_names(game)
+        ghost_index = names.index(ghost.ghost_kind) if ghost and ghost.ghost_kind in names else 0
         rows = (
-            ("Скорость игрока", f"{self.speed_multiplier:g}x", "speed_down", "speed_up"),
-            ("Здоровье", str(game.player_hp), "hp_down", "hp_up"),
-            ("Тип призрака", ghost.display_name if ghost else "нет", "ghost_prev", "ghost_next"),
+            ("speed_card", "СКОРОСТЬ ИГРОКА", "Шаги персонажа",
+             f"{self.speed_multiplier:g}×", "speed_slider",
+             self.SPEEDS.index(self.speed_multiplier)/(len(self.SPEEDS)-1), len(self.SPEEDS)),
+            ("hp_card", "ЗДОРОВЬЕ", "Очки здоровья персонажа",
+             f"{game.player_hp} / 5", "hp_slider", (game.player_hp-1)/4, 5),
+            ("ghost_card", "ТИП ПРИЗРАКА", f"Профиль {ghost_index+1} из {len(names)}",
+             ghost.display_name if ghost else "Нет призрака", "ghost_slider",
+             ghost_index/max(1, len(names)-1), len(names)),
         )
-        for index, (label, value, left, right) in enumerate(rows):
-            y = panel.y + 79 + index * 50
-            self._text(screen, label, panel.x + 18, y)
-            self._button(screen, rects[left], "<")
-            self._value(screen, value, pygame.Rect(panel.x + 310, y, 74, 30))
-            self._button(screen, rects[right], ">")
-        self._text(screen, "Бесплатный магазин", panel.x + 18, panel.y + 229)
-        self._button(screen, rects["free_shop"], "ВКЛ" if self.free_shop else "ВЫКЛ")
-        self._button(screen, rects["close"], "Закрыть")
+        for card_key, label, description, value, slider_key, fraction, stops in rows:
+            card = rects[card_key]
+            pygame.draw.rect(screen, self.CARD, card, border_radius=px(12))
+            pygame.draw.rect(screen, (47, 69, 72), card, max(1, px(1)), border_radius=px(12))
+            self._text(screen, label, card.left+px(20), card.top+px(12),
+                       max(12, px(18)), self.ACCENT, True)
+            self._text(screen, description, card.left+px(20), card.top+px(41),
+                       max(12, px(17)), self.MUTED)
+            value_rect = pygame.Rect(card.right-px(295), card.top+px(12), px(275), px(30))
+            self._fit_right(screen, value, value_rect, max(14, px(22)))
+            self._slider(screen, rects[slider_key], fraction, scale, stops)
 
-    def _text(self, screen, value, x, y):
-        screen.blit(self.font.render(value, True, (230, 242, 235)), (x, y))
+        free_card = rects["free_card"]
+        pygame.draw.rect(screen, self.CARD, free_card, border_radius=px(12))
+        pygame.draw.rect(screen, (47, 69, 72), free_card, max(1, px(1)), border_radius=px(12))
+        text("БЕСПЛАТНЫЙ МАГАЗИН", 44, 444, 18, self.ACCENT, True)
+        text("Покупки без списания денег", 44, 473, 17, self.MUTED)
+        toggle = rects["free_shop"]
+        pygame.draw.rect(screen, (53, 141, 110) if self.free_shop else (64, 82, 87),
+                         toggle, border_radius=toggle.height//2)
+        pygame.draw.circle(screen, self.TEXT,
+                           (toggle.right-toggle.height//2 if self.free_shop
+                            else toggle.left+toggle.height//2, toggle.centery),
+                           max(4, toggle.height//2-px(5)))
+        text("ВКЛ" if self.free_shop else "ВЫКЛ", 466, 460, 17,
+             self.ACCENT if self.free_shop else self.MUTED, True)
 
-    def _value(self, screen, value, rect):
-        value = str(value)
-        while value and self.font.size(value)[0] > rect.width:
-            value = value[:-1]
-        image = self.font.render(value, True, (230, 242, 235))
-        screen.blit(image, image.get_rect(center=rect.center))
-
-    def _button(self, screen, rect, label):
-        pygame.draw.rect(screen, (40, 82, 72), rect, border_radius=5)
-        image = self.font.render(label, True, (245, 250, 245))
-        screen.blit(image, image.get_rect(center=rect.center))
+        text("Перетащите ползунок, чтобы изменить значение", 26, 539, 16, self.MUTED)
+        close = rects["close"]
+        pygame.draw.rect(screen, (49, 90, 79), close, border_radius=px(8))
+        pygame.draw.rect(screen, (85, 154, 128), close, max(1, px(1)), border_radius=px(8))
+        image = self._font(max(12, px(18)), True).render("Закрыть", True, self.TEXT)
+        screen.blit(image, image.get_rect(center=close.center))

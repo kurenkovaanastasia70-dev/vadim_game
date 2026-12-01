@@ -55,6 +55,44 @@ class GameControlsTests(unittest.TestCase):
         self.assertTrue(controls.handle_event(escape, screen, game))
         self.assertFalse(controls.open)
 
+    def test_sliders_drag_to_limits_and_toggle_stays_clickable(self):
+        controls = GameControls()
+        game, changes = self.make_game()
+        screen = pygame.Surface((1024, 768))
+        controls.open = True
+        rects = controls.rects(screen)
+
+        speed = rects["speed_slider"]
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=speed.midleft), screen, game)
+        self.assertEqual(controls.speed_multiplier, 0.5)
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEMOTION, pos=(screen.get_width(), speed.centery)), screen, game)
+        self.assertEqual(controls.speed_multiplier, 2.0)
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=speed.midright), screen, game)
+
+        hp = rects["hp_slider"]
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=hp.midleft), screen, game)
+        self.assertEqual(game.player_hp, 1)
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEMOTION, pos=hp.midright), screen, game)
+        self.assertEqual(game.player_hp, 5)
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=hp.midright), screen, game)
+
+        ghost = rects["ghost_slider"]
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=ghost.midright), screen, game)
+        self.assertEqual(changes[-1][0], "b")
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=ghost.midright), screen, game)
+
+        controls.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=rects["free_shop"].center), screen, game)
+        self.assertTrue(controls.free_shop)
+
     def test_disabling_developer_mode_disables_speed_override(self):
         mode = DeveloperMode()
         mode.controls.speed_multiplier = 2.0
