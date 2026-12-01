@@ -7,6 +7,7 @@ import pygame
 
 from constants import FPS
 from devtools.renderer import DebugRenderer
+from devtools.game_controls import GameControls
 from devtools.scenarios import SCENARIOS, ScenarioManager
 from gamestate import GameState
 
@@ -90,6 +91,11 @@ class DebugOverlay:
         cls, screen: pygame.Surface, expanded: bool = False, scenario_active: bool = False
     ) -> pygame.Rect:
         return cls.button_rects(screen, expanded, scenario_active)["details"]
+
+    @classmethod
+    def controls_button_rect(cls, screen, expanded=False, scenario_active=False):
+        x, y = cls.panel_position(screen, expanded, scenario_active)
+        return pygame.Rect(x + 12, y + 187, cls.PANEL_WIDTH - 24, 25)
 
     @classmethod
     def button_rects(
@@ -177,8 +183,8 @@ class DebugOverlay:
         )):
             self._button(panel, pygame.Rect(12 + index * 116, 158, 110, 26), label, getattr(renderer, key, False))
 
-        hint = getattr(renderer, "hint", "F6: стены  ·  F7: зоны  ·  F8: цель клика")
-        panel.blit(self._font.render(hint, True, self.MUTED), (14, 191))
+        self._button(panel, pygame.Rect(12, 187, self.PANEL_WIDTH - 24, 25),
+                     "Состояние игры · F10")
 
         if active:
             panel.blit(self._font.render(scenario[1], True, self.ACCENT), (14, 216))
@@ -218,10 +224,23 @@ class DeveloperMode:
         self.renderer = DebugRenderer()
         self.scenarios = ScenarioManager()
         self.scenario_picker_open = False
+        self.controls = GameControls()
         self._observed_enemy_state: Optional[str] = None
         self._previous_enemy_state: Optional[str] = None
         self._state_changed_at_ms = pygame.time.get_ticks()
         self._last_transition_reason = "ожидаем смену состояния"
+
+    @property
+    def speed_multiplier(self):
+        return self.controls.speed_multiplier if self.enabled else 1.0
+
+    @property
+    def free_shop(self):
+        return self.controls.free_shop
+
+    @property
+    def immortal(self):
+        return self.enabled and self.controls.immortal
 
     def handle_event(
         self, event: pygame.event.Event, screen: Optional[pygame.Surface] = None, game=None
@@ -230,6 +249,16 @@ class DeveloperMode:
             self.enabled = not self.enabled
             if not self.enabled:
                 self.scenario_picker_open = False
+                self.controls.open = False
+            return True
+        if self.enabled and self.controls.open and screen is not None and game is not None:
+            return self.controls.handle_event(event, screen, game)
+        if (self.enabled and game is not None and event.type == pygame.KEYDOWN
+                and event.key == pygame.K_F10 and game.state in (GameState.GAME, GameState.SHOP)):
+            self.controls.open = True
+            if hasattr(game, "keys_pressed"):
+                for key in game.keys_pressed:
+                    game.keys_pressed[key] = False
             return True
         if self.enabled and self.scenario_picker_open:
             if event.type == pygame.KEYDOWN:
@@ -258,6 +287,10 @@ class DeveloperMode:
                 actions[event.key]()
                 return True
         if self.enabled and game is not None and screen is not None and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            controls_button = self.overlay.controls_button_rect(screen, self.details_expanded, bool(self.scenarios.current))
+            if controls_button.collidepoint(event.pos) and game.state in (GameState.GAME, GameState.SHOP):
+                self.controls.open = True
+                return True
             for key, rect in self.overlay.button_rects(screen, self.details_expanded, bool(self.scenarios.current)).items():
                 if rect.collidepoint(event.pos):
                     if key == "choose":
@@ -490,3 +523,4 @@ class DeveloperMode:
             )
             if self.scenario_picker_open:
                 self.overlay.draw_picker(screen)
+            self.controls.draw(screen, game)
