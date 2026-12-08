@@ -579,6 +579,7 @@ class Game:
     def is_gameplay_paused(self):
         return bool(
             self.developer_mode.scenario_picker_open
+            or self.developer_mode.controls.open
             or self.show_save_prompt
             or self.journal_open
             or getattr(self, "achievements_panel_open", False)
@@ -1180,6 +1181,50 @@ class Game:
             self.save_game(self.selected_save_slot)
         return True
 
+    def available_developer_levels(self):
+        """Return registered levels whose JSON files are present."""
+        levels = sorted(
+            level_config.get_level_index().values(),
+            key=lambda meta: int(meta.get("number", 0)),
+        )
+        return [
+            meta for meta in levels
+            if level_config.get_level_file_path(meta["id"])
+            and os.path.isfile(level_config.get_level_file_path(meta["id"]))
+        ]
+
+    def switch_developer_level(self, level_id):
+        """Start an available level as a fresh developer-mode session."""
+        if not self.developer_mode.enabled:
+            return False
+        meta = next(
+            (row for row in self.available_developer_levels() if row["id"] == level_id),
+            None,
+        )
+        if meta is None or level_id == self.current_level_id:
+            return False
+
+        self.player_level = int(meta["number"])
+        self.current_level_id = level_id
+        self.win_next_level_id = None
+        self.win_report = {}
+        self.reset_inventory()
+        self.apply_equipped_boost_inventory()
+        self.reset_photo_camera()
+        self.reset_journal_evidence()
+        self.loaded_journal_evidence = None
+        self.loaded_inventory_runtime = None
+        self.loaded_hunt_state = None
+        self.loaded_ghost_state = None
+        self.loaded_activity_state = None
+        self.loaded_sanity_state = None
+        self.reset_ghost_activity()
+        self.state_stack.clear()
+        self.change_state(GameState.GAME)
+        self.reset_player_position()
+        self.load_level_for_current_level()
+        return True
+
     def restart_current_level(self):
         """Начать заново после поражения или повторить уровень после победы."""
         previous_ghost_kind = None
@@ -1462,8 +1507,10 @@ class Game:
             limit = get_max_carried_items(self)
             self._show_game_info(f"Инвентарь полон: максимум {limit} предмета.", 1200)
             return False
-        if self.player_money >= cost and (is_consumable or not self.inventory.get(item_name, False)):
-            self.player_money -= cost
+        free_shop = self.developer_mode.enabled and self.developer_mode.free_shop
+        if (free_shop or self.player_money >= cost) and (is_consumable or not self.inventory.get(item_name, False)):
+            if not free_shop:
+                self.player_money -= cost
             self.inventory[item_name] = True
             if item_name == "фонарик":
                 self.flashlight_on = True
@@ -1551,6 +1598,20 @@ class Game:
         for key in self.keys_pressed:
             self.keys_pressed[key] = False
         self.set_state(GameState.GAME_OVER)
+
+    def take_ghost_hit(self, now):
+        """Apply contact damage once; return whether it ended the game."""
+        if self.developer_mode.immortal or now < self.hit_invincible_until:
+            return False
+        self.player_hp = max(0, self.player_hp - 1)
+        self.hit_invincible_until = now + 1500
+        self.increase_ghost_activity(12, "player_hit")
+        self.drain_sanity(10.0, reason="ghost_hit")
+        self.progress_event("take_hit", 1)
+        if self.player_hp <= 0:
+            self.enter_game_over()
+            return True
+        return False
 
     def load_saves(self):
         empty_saves = {"slot1": None, "slot2": None, "slot3": None}
@@ -1814,14 +1875,8 @@ class Game:
                         self.drain_sanity(2.0, reason="item_throw")
                 # Столкновение с приведением — отнимаем HP
                 now = pygame.time.get_ticks()
-                if self.ghost_manager.check_player_collision(self.player_rect) and now >= self.hit_invincible_until:
-                    self.player_hp = max(0, self.player_hp - 1)
-                    self.hit_invincible_until = now + 1500
-                    self.increase_ghost_activity(12, "player_hit")
-                    self.drain_sanity(10.0, reason="ghost_hit")
-                    self.progress_event("take_hit", 1)
-                    if self.player_hp <= 0:
-                        self.enter_game_over()
+                if self.ghost_manager.check_player_collision(self.player_rect):
+                    if self.take_ghost_hit(now):
                         draws.draw_game_over(self)
                         pygame.display.flip()
                         return
@@ -1855,7 +1910,7 @@ class Game:
         elif self.state == GameState.BOOST_PICK:
             self.moving = False
             draws.draw_boost_pick(self)
-        if self.state == GameState.GAME or self.developer_mode.scenarios.current:
+        if self.state in (GameState.GAME, GameState.SHOP) or self.developer_mode.scenarios.current:
             self.developer_mode.draw(self.screen, self)
         # Отображаем информационное сообщение поверх всех экранов
         if self.info_message and pygame.time.get_ticks() < self.info_until:

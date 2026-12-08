@@ -1094,7 +1094,8 @@ def draw_shop(game):
         )
 
         side = pygame.Rect(card.right - 92, card.y + 6, 84, card.h - 12)
-        price_surf = small_f.render(f"{price}$", True, (238, 214, 130))
+        free_shop = game.developer_mode.enabled and game.developer_mode.free_shop
+        price_surf = small_f.render("0$" if free_shop else f"{price}$", True, (238, 214, 130))
         game.screen.blit(price_surf, price_surf.get_rect(midtop=(side.centerx, side.y)))
         if count_type:
             status = f"×{count}"
@@ -1109,7 +1110,7 @@ def draw_shop(game):
         btn = game.shop_buttons[btn_index]
         btn.rect = pygame.Rect(side.x, side.bottom - 26, side.w, 24)
         hover = btn.rect.collidepoint(mouse)
-        can_buy = game.player_money >= price
+        can_buy = free_shop or game.player_money >= price
         if not count_type and bought:
             btn_color = (64, 72, 86)
             label = "Есть"
