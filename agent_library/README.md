@@ -38,6 +38,35 @@ print(debugger.events("worker-1")) # только фактические сме�
 
 `Policy` — договор о методе `decide(context, observation) -> Decision`. Вместо `RulePolicy` можно передать свою стратегию. Данные наблюдения и условия правила копируются, поэтому изменение исходного словаря не перепишет уже сделанное наблюдение или правило.
 
+## Числовые наблюдения и результат действия
+
+`Observation(facts=..., values=...)` принимает булевы факты и конечные числа (например, расстояние или процент заряда). `NumberCondition("lte", 20)` проверяет порог; доступны `lt`, `lte`, `gt`, `gte` и `eq`. Если числа в наблюдении нет, правило не срабатывает. Приложение само выбирает единицы измерения и передаёт одинаковые единицы в правила и наблюдения.
+
+После исполнения намерения приложение может передать результат **на следующем шаге** через `ActionOutcome`. Он содержит прежнее намерение, успешность и причину. Правило может проверить `outcome_succeeded` и `outcome_intent`. Результат записывается вместе с решением в историю и экспортируется в JSON/CSV. Если результат не передан, правило с условием результата не срабатывает; библиотека не предполагает, что действие автоматически удалось.
+
+```python
+from autonomous_agents import (
+    ActionOutcome, AgentContext, AgentRuntime, NumberCondition, Observation, Rule, RulePolicy,
+)
+
+policy = RulePolicy([
+    Rule("idle", "dock", "request_docking", "low_battery",
+         number_conditions={"battery_percent": NumberCondition("lte", 20)}),
+    Rule("idle", "delivering", "request_delivery", "task_available", "task_available"),
+    Rule("delivering", "blocked", "pause_navigation", "request_failed",
+         outcome_succeeded=False, outcome_intent="request_delivery"),
+], initial_state="idle")
+agent = AgentRuntime(policy, AgentContext("idle"))
+first = agent.step(Observation({"task_available": True}, values={"battery_percent": 80}))
+# Приложение пытается выполнить first.decision.intent и получает отказ.
+second = agent.step(Observation(
+    outcome=ActionOutcome(first.decision.intent, False, "route_blocked")
+))
+assert second.decision.state == "blocked"
+```
+
+`ActionOutcome` относится к предыдущему намерению только по договорённости с вызывающим кодом: библиотека не исполняет действие и не проверяет достоверность сообщения о результате. При воспроизведении сценария передайте те же числовые значения и результаты в `Observation`, чтобы получить тот же журнал.
+
 ## Воспроизведение и сравнение
 
 ```python

@@ -17,6 +17,12 @@ def _row(step: StepEvent) -> dict[str, object]:
         "before_state": step.before.state,
         "before_steps": step.before.steps_in_state,
         "observation": dict(step.observation),
+        "values": dict(step.values),
+        "outcome": None if step.outcome is None else {
+            "intent": step.outcome.intent,
+            "succeeded": step.outcome.succeeded,
+            "reason": step.outcome.reason,
+        },
         "after_state": step.after.state,
         "after_steps": step.after.steps_in_state,
         "intent": step.decision.intent,
@@ -34,7 +40,7 @@ def trace_to_csv(steps: Iterable[StepEvent]) -> str:
     """Export a spreadsheet-friendly table; observations occupy one JSON cell."""
 
     fields = (
-        "sequence", "agent", "before_state", "before_steps", "observation",
+        "sequence", "agent", "before_state", "before_steps", "observation", "values", "outcome",
         "after_state", "after_steps", "intent", "reason",
     )
     output = io.StringIO(newline="")
@@ -43,6 +49,8 @@ def trace_to_csv(steps: Iterable[StepEvent]) -> str:
     for step in steps:
         row = _row(step)
         row["observation"] = json.dumps(row["observation"], ensure_ascii=False, sort_keys=True)
+        row["values"] = json.dumps(row["values"], ensure_ascii=False, sort_keys=True)
+        row["outcome"] = json.dumps(row["outcome"], ensure_ascii=False, sort_keys=True)
         writer.writerow(row)
     return output.getvalue()
 

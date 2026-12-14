@@ -1,11 +1,11 @@
 """Application-independent history of agent state changes."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite
 from types import MappingProxyType
 from typing import Mapping
 
-from .core import AgentContext, Decision, Observation
+from .core import ActionOutcome, AgentContext, Decision, Observation
 
 
 DebugValue = str | int | float | bool | None
@@ -47,6 +47,8 @@ class StepEvent:
     observation: Mapping[str, bool]
     decision: Decision
     after: AgentContext
+    values: Mapping[str, int | float] = field(default_factory=lambda: MappingProxyType({}))
+    outcome: ActionOutcome | None = None
 
 
 @dataclass(frozen=True)
@@ -106,12 +108,14 @@ class AgentDebugger:
         entry = StepEvent(
             self._next_step_sequence, agent, before,
             MappingProxyType(dict(observation.facts)), decision, after,
+            MappingProxyType(dict(observation.values)), observation.outcome,
         )
         if after.state != before.state:
             self.log_transition(
                 agent=agent, old_state=before.state, new_state=after.state,
                 reason=decision.reason,
-                context={**observation.facts, "steps_in_state": before.steps_in_state + 1},
+                context={**observation.facts, **observation.values,
+                         "steps_in_state": before.steps_in_state + 1},
             )
         self._next_step_sequence += 1
         self._steps.append(entry)

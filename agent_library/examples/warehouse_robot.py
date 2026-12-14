@@ -4,15 +4,22 @@ A real adapter would turn sensor messages into these facts and would send
 intent requests to a navigation/docking system after checking safety rules.
 """
 
-from autonomous_agents import AgentContext, AgentDebugger, AgentRuntime, Observation, Rule, RulePolicy
+from autonomous_agents import (
+    ActionOutcome, AgentContext, AgentDebugger, AgentRuntime, NumberCondition,
+    Observation, Rule, RulePolicy,
+)
 
 
 def robot_policy() -> RulePolicy:
     return RulePolicy(
         [
             Rule("idle", "returning_to_dock", "request_docking", "battery_low", "battery_low"),
+            Rule("idle", "returning_to_dock", "request_docking", "battery_at_or_below_20",
+                 number_conditions={"battery_percent": NumberCondition("lte", 20)}),
             Rule("idle", "delivering", "request_delivery", "task_available", "task_available"),
             Rule("delivering", "returning_to_dock", "request_docking", "battery_low", "battery_low"),
+            Rule("delivering", "blocked", "pause_navigation", "delivery_request_failed",
+                 outcome_succeeded=False, outcome_intent="request_delivery"),
             Rule("delivering", "blocked", "pause_navigation", "obstacle_detected", "obstacle"),
             Rule("delivering", "idle", "report_delivery", "delivery_done", "delivery_done"),
             Rule("blocked", "returning_to_dock", "request_docking", "battery_low", "battery_low"),
@@ -40,3 +47,11 @@ if __name__ == "__main__":
     print("history:")
     for event in debugger.events("warehouse_robot"):
         print(f"#{event.sequence} {event.old_state} -> {event.new_state}: {event.reason}")
+    low_battery = AgentRuntime(robot_policy(), AgentContext("idle"))
+    print(low_battery.step(Observation(values={"battery_percent": 15})).decision)
+    failed_request = AgentRuntime(robot_policy(), AgentContext("idle"))
+    failed_request.step(Observation({"task_available": True}))
+    result = failed_request.step(Observation(
+        outcome=ActionOutcome("request_delivery", False, "navigation_rejected")
+    ))
+    print(result.decision, "after execution failed")

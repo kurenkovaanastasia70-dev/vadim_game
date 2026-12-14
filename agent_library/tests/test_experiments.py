@@ -12,8 +12,8 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "examples"))
 
 from autonomous_agents import (
-    AgentContext, AgentDebugger, AgentRuntime, AgentSnapshot, Expectation,
-    Observation, Rule, RulePolicy, Scenario, compare_policies, events_to_csv, events_to_json,
+    ActionOutcome, AgentContext, AgentDebugger, AgentRuntime, AgentSnapshot, Expectation,
+    NumberCondition, Observation, Rule, RulePolicy, Scenario, compare_policies, events_to_csv, events_to_json,
     result_to_json, run_scenario, summarize_by_agent, summarize_trace,
     trace_to_csv, trace_to_json,
 )
@@ -22,6 +22,39 @@ from warehouse_robot import robot_policy
 
 
 class ExperimentTests(unittest.TestCase):
+    def test_numeric_thresholds_handle_boundary_missing_values_and_validation(self):
+        policy = RulePolicy([
+            Rule("idle", "dock", "request_docking", "low_battery",
+                 number_conditions={"battery_percent": NumberCondition("lte", 20)}),
+        ], "idle")
+        self.assertEqual(AgentRuntime(policy, AgentContext("idle")).step(
+            Observation(values={"battery_percent": 20})).decision.state, "dock")
+        for values in ({"battery_percent": 20.1}, {}):
+            self.assertEqual(AgentRuntime(policy, AgentContext("idle")).step(
+                Observation(values=values)).decision.intent, "wait")
+        with self.assertRaises(ValueError):
+            Observation(values={"battery_percent": float("nan")})
+        with self.assertRaises(ValueError):
+            Observation(values={"battery_percent": True})
+
+    def test_failed_action_changes_next_decision_and_is_exported(self):
+        debugger = AgentDebugger()
+        runtime = AgentRuntime(robot_policy(), AgentContext("idle"), debugger, "robot")
+        first = runtime.step(Observation({"task_available": True}))
+        self.assertEqual(first.decision.intent, "request_delivery")
+        outcome = ActionOutcome(first.decision.intent, False, "navigation_rejected")
+        second = runtime.step(Observation(values={"battery_percent": 50}, outcome=outcome))
+        self.assertEqual((second.decision.state, second.decision.reason),
+                         ("blocked", "delivery_request_failed"))
+        self.assertEqual(debugger.steps("robot")[1].outcome, outcome)
+        exported = json.loads(trace_to_json(debugger.steps("robot")))
+        self.assertEqual(exported[1]["outcome"]["reason"], "navigation_rejected")
+        self.assertEqual(exported[1]["values"], {"battery_percent": 50})
+        rows = list(csv.DictReader(io.StringIO(trace_to_csv(debugger.steps("robot")))))
+        self.assertEqual(json.loads(rows[1]["outcome"])["succeeded"], False)
+        # Feedback applies only when explicitly supplied with an observation.
+        self.assertEqual(runtime.step(Observation()).decision.intent, "wait")
+
     def test_compound_rule_requires_all_facts_and_copies_conditions(self):
         conditions = {"same_room": False}
         rule = Rule("patrol", "wander", "wander", "draw", "patrol_to_wander", True, 5, conditions)
