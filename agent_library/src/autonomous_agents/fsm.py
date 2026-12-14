@@ -1,7 +1,9 @@
 """Deterministic, ordered state-transition rules inspired by the game's FSM."""
 
 from dataclasses import dataclass
-from typing import Iterable
+from dataclasses import field
+from types import MappingProxyType
+from typing import Iterable, Mapping
 
 from .core import AgentContext, Decision, Observation
 
@@ -15,6 +17,7 @@ class Rule:
     fact: str | None = None
     expected: bool = True
     after_steps: int = 0
+    all_facts: Mapping[str, bool] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         for value in (self.source, self.target, self.intent, self.reason):
@@ -26,13 +29,18 @@ class Rule:
             raise ValueError("expected must be bool")
         if type(self.after_steps) is not int or self.after_steps < 0:
             raise ValueError("after_steps must be a non-negative integer")
+        if any(not isinstance(key, str) or not key for key in self.all_facts):
+            raise ValueError("condition names must be non-empty strings")
+        if any(type(value) is not bool for value in self.all_facts.values()):
+            raise ValueError("condition values must be bool")
+        object.__setattr__(self, "all_facts", MappingProxyType(dict(self.all_facts)))
 
     def matches(self, context: AgentContext, observation: Observation) -> bool:
         if context.state != self.source or context.steps_in_state < self.after_steps:
             return False
-        if self.fact is None:
-            return True
-        return observation.facts.get(self.fact) is self.expected
+        if self.fact is not None and observation.facts.get(self.fact) is not self.expected:
+            return False
+        return all(observation.facts.get(name) is expected for name, expected in self.all_facts.items())
 
 
 class RulePolicy:
