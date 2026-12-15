@@ -45,6 +45,16 @@ jobs:
       - name: Run baseline test suite
         run: python -m coverage run -m unittest discover -s tests -v
 
+      - name: Test autonomous agent library
+        run: python -m unittest discover -s agent_library/tests -v
+
+      - name: Build and smoke test standalone wheel
+        run: |
+          python -m pip wheel --no-deps ./agent_library -w ./dist
+          python -m venv ./build/agent-wheel-audit
+          ./build/agent-wheel-audit/bin/python -m pip install --no-deps ./dist/*.whl
+          (cd /tmp && "$GITHUB_WORKSPACE/build/agent-wheel-audit/bin/python" -c "import autonomous_agents; print(autonomous_agents.__file__)")
+
       - name: Enforce coverage floor
         run: python -m coverage report -m --fail-under=30
 
