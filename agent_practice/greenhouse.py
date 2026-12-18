@@ -18,14 +18,31 @@ from autonomous_agents import (
 
 
 def make_policy() -> RulePolicy:
-    """Student exercise: describe the greenhouse's decisions with Rule objects."""
-    # TODO 1 (together): idle + tank_full + moisture <= 30 -> watering / water.
-    # TODO 2 (together): idle + empty tank + moisture <= 30 -> blocked / refill.
-    # TODO 3 (together): watering + successful water -> idle / wait.
-    # TODO 4 (optional): watering + failed water -> blocked / refill.
-    # TODO 5 (optional): blocked + tank_full -> idle / wait.
-    # NumberCondition("lte", 30) checks the moisture threshold.
-    return RulePolicy([], initial_state="idle")
+    """Choose an intention; the greenhouse application performs the watering."""
+    return RulePolicy(
+        [
+            Rule(
+                "idle", "watering", "water", "soil_is_dry",
+                fact="tank_full",
+                number_conditions={"moisture": NumberCondition("lte", 30)},
+            ),
+            Rule(
+                "idle", "blocked", "refill", "tank_is_empty",
+                fact="tank_full", expected=False,
+                number_conditions={"moisture": NumberCondition("lte", 30)},
+            ),
+            Rule(
+                "watering", "idle", "wait", "watering_succeeded",
+                outcome_succeeded=True, outcome_intent="water",
+            ),
+            Rule(
+                "watering", "blocked", "refill", "watering_failed",
+                outcome_succeeded=False, outcome_intent="water",
+            ),
+            Rule("blocked", "idle", "wait", "tank_refilled", fact="tank_full"),
+        ],
+        initial_state="idle",
+    )
 
 
 class Greenhouse:

@@ -1,12 +1,13 @@
-"""Student task: add two rules. The visual application already works."""
+"""Completed light-switch policy used by the lamp visualization."""
 
 from autonomous_agents import Rule, RulePolicy
 
 
 def make_policy() -> RulePolicy:
-    # TODO 1: when state is "off" and fact "dark" is True,
-    # move to "on" with intent "switch_on" and reason "it_is_dark".
-    # TODO 2: when state is "on" and fact "dark" is False,
-    # move to "off" with intent "switch_off" and reason "it_is_light".
-    # Put the two Rule(...) objects into the list below.
-    return RulePolicy([], initial_state="off")
+    return RulePolicy(
+        [
+            Rule("off", "on", "switch_on", "it_is_dark", fact="dark"),
+            Rule("on", "off", "switch_off", "it_is_light", fact="dark", expected=False),
+        ],
+        initial_state="off",
+    )
