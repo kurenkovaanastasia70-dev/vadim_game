@@ -13,33 +13,10 @@ from autonomous_agents import (
     Observation,
 )
 
-
-def make_policy() -> RulePolicy:
-    """Choose an intention; the greenhouse application performs the watering."""
-    return RulePolicy(
-        [
-            Rule(
-                "idle", "watering", "water", "soil_is_dry",
-                fact="tank_full",
-                number_conditions={"moisture": NumberCondition("lte", 30)},
-            ),
-            Rule(
-                "idle", "blocked", "refill", "tank_is_empty",
-                fact="tank_full", expected=False,
-                number_conditions={"moisture": NumberCondition("lte", 30)},
-            ),
-            Rule(
-                "watering", "idle", "wait", "watering_succeeded",
-                outcome_succeeded=True, outcome_intent="water",
-            ),
-            Rule(
-                "watering", "blocked", "refill", "watering_failed",
-                outcome_succeeded=False, outcome_intent="water",
-            ),
-            Rule("blocked", "idle", "wait", "tank_refilled", fact="tank_full"),
-        ],
-        initial_state="idle",
-    )
+if __package__:
+    from .greenhouse_policy import make_policy
+else:
+    from greenhouse_policy import make_policy
 
 
 class Greenhouse:
