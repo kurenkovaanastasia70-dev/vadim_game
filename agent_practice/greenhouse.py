@@ -10,10 +10,7 @@ from autonomous_agents import (
     AgentContext,
     AgentDebugger,
     AgentRuntime,
-    NumberCondition,
     Observation,
-    Rule,
-    RulePolicy,
 )
 
 
@@ -53,7 +50,7 @@ class Greenhouse:
         self.tank_full = True
         self.debugger = AgentDebugger(max_events=30)
         self.agent = AgentRuntime(
-            make_policy(), AgentContext("idle"), self.debugger, agent_id="plant"
+            make_policy(), AgentContext("ожидание"), self.debugger, agent_id="plant"
         )
         self.pending_outcome: ActionOutcome | None = None
 
@@ -65,13 +62,13 @@ class Greenhouse:
         )
         self.pending_outcome = None
         result = self.agent.step(observation)
-        if result.decision.intent == "water":
-            # Only the application changes the physical world and reports the result.
+        if result.decision.intent == "полить":
+            # Только приложение меняет влажность и сообщает результат на следующем шаге.
             if self.tank_full:
                 self.moisture = min(100, self.moisture + 25)
-                self.pending_outcome = ActionOutcome("water", True, "water_added")
+                self.pending_outcome = ActionOutcome("полить", True, "вода_добавлена")
             else:
-                self.pending_outcome = ActionOutcome("water", False, "tank_empty")
+                self.pending_outcome = ActionOutcome("полить", False, "бак_пуст")
         return result
 
 
