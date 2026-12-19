@@ -6,7 +6,10 @@ import tkinter as tk
 from tkinter import ttk
 
 from autonomous_agents import AgentContext, AgentDebugger, AgentRuntime, Observation
-from lamp_policy import make_policy
+if __package__:
+    from .lamp_policy import make_policy
+else:
+    from lamp_policy import make_policy
 
 
 class LampApp:
@@ -42,15 +45,15 @@ class LampApp:
 
     def reset_model(self) -> None:
         self.debugger = AgentDebugger(max_events=20)
-        self.agent = AgentRuntime(make_policy(), AgentContext("off"), self.debugger, agent_id="lamp")
+        self.agent = AgentRuntime(make_policy(), AgentContext("выключена"), self.debugger, agent_id="lamp")
         self.lamp_is_lit = False
 
     def step(self) -> None:
         result = self.agent.step(Observation({"dark": self.dark.get()}))
-        # The library asks; the application actually changes the light.
-        if result.decision.intent == "switch_on":
+        # Библиотека выбирает намерение; приложение меняет свет.
+        if result.decision.intent == "включить":
             self.lamp_is_lit = True
-        elif result.decision.intent == "switch_off":
+        elif result.decision.intent == "выключить":
             self.lamp_is_lit = False
         self.refresh()
 
