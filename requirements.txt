@@ -1,3 +1,4 @@
 pygame==2.6.1
 Pillow==11.2.1
 coverage==7.13.2
+./agent_library
