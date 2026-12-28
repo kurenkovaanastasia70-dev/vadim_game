@@ -9,8 +9,8 @@ from configparser import ConfigParser
 from enum import Enum
 from constants import TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT, MAP_SCALE, FPS
 from project_paths import SPRITE_PARTS_DIR
-import heapq
 from ghost_agent_adapter import update_ghost_state
+import heapq
 
 GHOST_SIZE = int(TILE_SIZE * MAP_SCALE)
 GHOST_SPEED_SCALE = MAP_SCALE
@@ -687,7 +687,7 @@ class Ghost:
     
     def update_state(self, player_rect, walls, debug_mode=False):
         update_ghost_state(self, player_rect, debug_mode)
-    
+
     def update_movement(
         self,
         player_rect,
