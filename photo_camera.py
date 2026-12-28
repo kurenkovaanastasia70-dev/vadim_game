@@ -112,7 +112,7 @@ def capture_ghost_photo(
 
 
 def create_media_record(capture, previous_records):
-    """Create a Phasmophobia-style Unique/Duplicate media record."""
+    """Создаёт запись снимка и помечает повторные фотографии."""
     if not capture.captured:
         return None
     is_unique = not any(

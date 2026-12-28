@@ -21,7 +21,7 @@ from constants import (
 def handle_menu_events(game, event):
     for i, button in enumerate(game.menu_buttons):
         if button.handle_event(event):
-            if i==0:  # Начать игру
+            if i==0:
             # Сначала выбор слота: если слот не выбран, переходим к сохранениям
                 if not game.selected_save_slot:
                     game.push_state(GameState.SAVES)
@@ -29,15 +29,15 @@ def handle_menu_events(game, event):
                     game.push_state(GameState.DIFF)
                 else:
                     game.push_state(GameState.GAME)
-            elif i==1:  # Настройки
+            elif i==1:
                 game.push_state(GameState.SETTINGS)
-            elif i==2:  # Как играть
+            elif i==2:
                 game.push_state(GameState.HOWTO)
-            elif i==3:  # Сохранить
+            elif i==3:
                 game.push_state(GameState.SAVES)
-            elif i==4:  # Выход
+            elif i==4:
                 game.running=False
-            elif i==5:  # Достижения
+            elif i==5:
                 game.push_state(GameState.ACHIEVEMENTS)
 
 
@@ -64,21 +64,19 @@ def handle_difficulty_events(game, event):
             if i in (0, 1, 2, 3):
                 game.difficulty_index = i
                 game.difficulty_selected = True
-                # Сброс для новой игры (HP, деньги, уровень)
                 game.reset_for_new_game()
                 game.autosave_current_slot()
                 game.open_boost_pick(purpose="start")
-            elif i == 4:  # Назад
+            elif i == 4:
                 game.go_back()
 
 def handle_saves_events(game, event):
     for i, button in enumerate(game.saves_buttons):
         if button.handle_event(event):
-            if i in (0, 1, 2):  # Слоты 1-3
+            if i in (0, 1, 2):
                 slot_num = i + 1
-                # Проверяем, какая кнопка мыши была нажата
                 if event.type == pygame.MOUSEBUTTONDOWN:
-                    if event.button == 1:  # Левая кнопка мыши - загрузить (только по кнопке слота)
+                    if event.button == 1:
                         if game.load_game(slot_num):
                             print(f"Игра загружена из слота {slot_num}")
                             game.set_state(GameState.GAME, reset_stack=True)
@@ -86,32 +84,27 @@ def handle_saves_events(game, event):
                             print(f"Слот {slot_num} пуст - переходим к выбору сложности")
                             game.selected_save_slot = slot_num
                             game.push_state(GameState.DIFF)
-                    elif event.button == 2:  # Средняя кнопка мыши - удалить
+                    elif event.button == 2:
                         if game.saves.get(f"slot{slot_num}"):
                             game.delete_save(slot_num)
                             print(f"Сохранение в слоте {slot_num} удалено")
                         else:
                             print(f"Слот {slot_num} уже пуст")
-            elif i == 3:  # Назад
+            elif i == 3:
                 game.go_back()
-    # Кнопка "Новая игра": выбираем первый свободный слот
     if game.saves_new_button.handle_event(event):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             free_slot_found = False
             for slot_num in range(1, 4):
                 if not game.saves.get(f"slot{slot_num}"):
-                    # Регистрируем новый слот как выбранный, пока без сохранения
                     game.selected_save_slot = slot_num
-                    # Переходим к выбору сложности
                     game.push_state(GameState.DIFF)
                     free_slot_found = True
                     break
             
-            # Показываем сообщение только если НЕ нашли свободный слот
             if not free_slot_found:
                 game.info_message = "Все слоты уже заняты, удалите один из слотов"
                 game.info_until = pygame.time.get_ticks() + 1500
-    # Обработка нажатий по кнопкам удаления рядом со слотами
     for i, del_btn in enumerate(game.saves_delete_buttons):
         if del_btn.handle_event(event):
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -122,116 +115,93 @@ def handle_saves_events(game, event):
                 else:
                     print(f"Слот {slot_num} уже пуст")
 def handle_shop_events(game, event):
-    """
-    Обрабатывает события магазина (встроенного в игру).
-    
-    Параметры:
-    event - событие pygame для обработки
-    """
-    # Проверяем все кнопки магазина
     for i, button in enumerate(game.shop_buttons):
-        # Если кнопка была нажата
         if button.handle_event(event):
-            if i == 0:  # Кнопка "Назад"
+            if i == 0:
                 game.go_back()
-            elif i == 1:  # Кнопка "Купить фонарик"
+            elif i == 1:
                 if game.buy_item("фонарик", 50):
                     print("Куплен фонарик!")
                 else:
                     print("Недостаточно денег или предмет уже куплен!")
-            elif i == 2:  # Кнопка "Купить красную пыль"
+            elif i == 2:
                 if game.buy_item("красная пыль", 30):
                     print("Куплена красная пыль!")
                 else:
                     print("Недостаточно денег!")
-            elif i == 3:  # Кнопка "Купить соль"
+            elif i == 3:
                 if game.buy_item("соль", 20):
                     print("Куплена соль!")
                 else:
                     print("Недостаточно денег!")
-            elif i == 4:  # Кнопка "Купить проектор"
+            elif i == 4:
                 if game.buy_item("проектор", 80):
                     print("Куплен проектор!")
                 else:
                     print("Недостаточно денег или предмет уже куплен!")
-            elif i == 5:  # Кнопка "Купить аккумулятор"
+            elif i == 5:
                 if game.buy_item("аккумулятор", 40):
                     print("Куплен аккумулятор!")
                 else:
                     print("Недостаточно денег!")
-            elif i == 6:  # Кнопка "Купить крест"
+            elif i == 6:
                 if game.buy_item("крест", 60):
                     print("Куплен крест!")
                 else:
                     print("Недостаточно денег!")
-            elif i == 7:  # Кнопка "Купить кровь"
+            elif i == 7:
                 if game.buy_item("кровь", 35):
                     print("Куплена кровь!")
                 else:
                     print("Недостаточно денег!")
-            elif i == 8:  # Кнопка "Купить радио"
+            elif i == 8:
                 if game.buy_item("радио", 65):
                     print("Куплено радио!")
                 else:
                     print("Недостаточно денег или предмет уже куплен!")
-            elif i == 9:  # Кнопка "Купить ЭМП"
+            elif i == 9:
                 if game.buy_item("эмп", 70):
                     print("Куплен ЭМП!")
                 else:
                     print("Недостаточно денег или предмет уже куплен!")
-            elif i == 10:  # Кнопка "Купить УФ фонарь"
+            elif i == 10:
                 if game.buy_item("уф фонарь", 60):
                     print("Куплен УФ фонарь!")
                 else:
                     print("Недостаточно денег или предмет уже куплен!")
-            elif i == 11:  # Кнопка "Купить градусник"
+            elif i == 11:
                 if game.buy_item("градусник", 55):
                     print("Куплен градусник!")
                 else:
                     print("Недостаточно денег или предмет уже куплен!")
-            elif i == 12:  # Кнопка "Купить свечу"
+            elif i == 12:
                 if game.buy_item("свеча", 25):
                     print("Куплена свеча!")
                 else:
                     print("Недостаточно денег!")
 
 def handle_settings_events(game, event):
-    """
-    Обрабатывает события экрана настроек.
-    
-    Параметры:
-    event - событие pygame для обработки
-    """
-    # Проверяем все кнопки настроек
     for i, button in enumerate(game.settings_buttons):
-        # Если кнопка была нажата
         if button.handle_event(event):
-            if i == 0:  # Кнопка "Назад"
+            if i == 0:
                 game.go_back()
-            elif i == 1:  # Кнопка "Громкость"
+            elif i == 1:
                 game.volume = (game.volume + 10) % 110
                 game.apply_volume()
                 game.update_settings_button_texts()
-            elif i == 2:  # Кнопка "Полноэкранный режим"
+            elif i == 2:
                 game.toggle_fullscreen()
-            elif i == 3:  # Кнопка "Сбросить настройки"
+            elif i == 3:
                 game.fullscreen = True
                 game.volume = 50
                 game.apply_volume()
                 game.update_settings_button_texts()
 
 def handle_game_events(game, event):
-    """
-    Обрабатывает события игрового экрана.
-    
-    Параметры:
-    event - событие pygame для обработки
-    """
-    # Если показываем диалог сохранения
     if game.show_save_prompt:
         for i, button in enumerate(game.save_prompt_buttons):
             if button.handle_event(event):
-                if i == 0:  # Да - сохранить
+                if i == 0:
                     if game.selected_save_slot:
                         game.save_game(game.selected_save_slot)
                         print(f"Игра сохранена в слот {game.selected_save_slot}")
@@ -243,13 +213,12 @@ def handle_game_events(game, event):
                                 print(f"Игра сохранена в пустой слот {slot_num}")
                                 break
                         else:
-                            # Показываем окно об ошибке сохранения (все слоты заняты)
                             game.info_message = "Все слоты уже заняты, невозможно сохранить игру"
                             game.info_until = pygame.time.get_ticks() + 1500
                     game.show_save_prompt = False
                     game.set_state(GameState.MENU, reset_stack=True)
                     # НЕ сбрасываем выбранный слот при сохранении - он остается активным
-                elif i == 1:  # Нет - не сохранять
+                elif i == 1:
                     game.show_save_prompt = False
                     game.set_state(GameState.MENU, reset_stack=True)
         return
@@ -273,11 +242,9 @@ def handle_game_events(game, event):
             game.submit_ghost_guess(hit[1])
         return
 
-    # Проверяем все кнопки игрового интерфейса
     for i, button in enumerate(game.game_buttons):
-        # Если кнопка была нажата
         if button.handle_event(event):
-            if i == 0:  # Кнопка "Меню"
+            if i == 0:
                 game.show_save_prompt = True
 
     if hasattr(game, "journal_button") and game.journal_button.handle_event(event):
@@ -286,7 +253,6 @@ def handle_game_events(game, event):
             game.journal_reset_confirm = False
         return
 
-    # Обработка нажатий и отпусканий клавиш для плавного движения
     if event.type == pygame.KEYDOWN:
         if event.key == pygame.K_j:
             game.journal_open = not getattr(game, "journal_open", False)
@@ -311,9 +277,7 @@ def handle_game_events(game, event):
         if getattr(game, "journal_open", False) or getattr(game, "achievements_panel_open", False):
             return
         if event.key == pygame.K_F1:
-            # Переключение отладочного режима для приведений
             game.ghost_manager.toggle_debug()
-        # Клавиши 1-7 для использования предметов инвентаря
         elif event.key == pygame.K_1:
             game.inventory_manager.use_item_by_index(0)
         elif event.key == pygame.K_2:
@@ -338,7 +302,6 @@ def handle_game_events(game, event):
             game.inventory_manager.use_item(ItemType.UV_FLASHLIGHT)
         elif event.key == pygame.K_c:
             game.take_photo()
-        # ESC для отмены размещения
         elif event.key == pygame.K_ESCAPE:
             game.inventory_manager.cancel_placement()
         elif event.key in game.keys_pressed:
@@ -347,7 +310,7 @@ def handle_game_events(game, event):
         if event.key in game.keys_pressed:
             game.keys_pressed[event.key] = False
 
-        
+
     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
         mouse_pos = event.pos
         purchased_items = game.inventory_manager.visible_inventory_names()

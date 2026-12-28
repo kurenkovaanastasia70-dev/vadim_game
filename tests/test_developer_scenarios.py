@@ -1,4 +1,4 @@
-"""Stage 2/3 integration checks against the real game objects."""
+"""Проверки диагностических сценариев на игровых объектах."""
 
 import os
 import tempfile

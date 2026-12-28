@@ -1,4 +1,4 @@
-"""Readable overlays for real collision, interaction and click geometry."""
+"""Отрисовка коллизий, зон взаимодействия и областей клика."""
 
 import pygame
 

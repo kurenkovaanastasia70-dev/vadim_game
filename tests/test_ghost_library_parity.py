@@ -1,4 +1,4 @@
-"""Compare extracted decisions with the still-running Ghost FSM."""
+"""Сравнение политики библиотеки с игровым автоматом состояний."""
 
 import os
 import sys

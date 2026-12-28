@@ -1,4 +1,4 @@
-"""Small, application-independent building blocks for autonomous agents."""
+"""Правила, выполнение и диагностика автономных агентов."""
 
 from .core import ActionOutcome, AgentContext, Decision, Observation, StepResult
 from .debugger import AgentDebugger, AgentEvent, StepEvent, TransitionEvent

@@ -1,9 +1,4 @@
-"""GUI smoke test for the stable game baseline.
-
-The script opens a real SDL window, drives the same Pygame event handlers as
-the player, renders each screen, and stores screenshots in the OS temp folder.
-It never touches the repository save.json.
-"""
+"""Проверка игровых экранов в SDL-окне. Снимки сохраняются во временный каталог ОС."""
 
 import os
 import tempfile

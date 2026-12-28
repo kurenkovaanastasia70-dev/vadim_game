@@ -1,4 +1,4 @@
-"""Baseline for selected Ghost FSM transitions before extracting a library."""
+"""Проверки переходов и таймера состояний призрака."""
 
 import os
 import unittest

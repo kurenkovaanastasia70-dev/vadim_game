@@ -1,8 +1,4 @@
-"""Supervisory decisions for a warehouse robot; no motors or ROS required.
-
-A real adapter would turn sensor messages into these facts and would send
-intent requests to a navigation/docking system after checking safety rules.
-"""
+"""Пример решений складского робота: доставка, препятствия и зарядка."""
 
 from autonomous_agents import (
     ActionOutcome, AgentContext, AgentDebugger, AgentRuntime, NumberCondition,

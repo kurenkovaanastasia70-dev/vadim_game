@@ -47,7 +47,7 @@ class DebugSnapshot:
 
 
 class DebugOverlay:
-    """A single compact panel for diagnostics and scenario controls."""
+    """Панель диагностики и управления сценариями."""
 
     PANEL_MARGIN = 12
     PANEL_WIDTH = 370

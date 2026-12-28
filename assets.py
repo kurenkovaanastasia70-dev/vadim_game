@@ -1,7 +1,4 @@
-"""
-Модуль для загрузки изображений.
-Оригинальный код перенесён сюда без изменений.
-"""
+"""Загрузка изображений и звуков игры."""
 import pygame
 import os
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, TILE_SIZE, MAP_SCALE
@@ -18,19 +15,15 @@ def load_computer_open():
     Загружает изображение компьютера для магазина.
     """
     try:
-        # Загружаем PNG с альфа-каналом
         computer_img = pygame.image.load(ASSETS_DIR / "comp-2.png")
         
-        # Если изображение имеет альфа-канал, используем convert_alpha()
         if computer_img.get_flags() & pygame.SRCALPHA:
             computer_img = computer_img.convert_alpha()
         else:
-            # Иначе конвертируем и устанавливаем прозрачность
             computer_img = computer_img.convert()
-            computer_img.set_colorkey((255, 255, 255))  # белый прозрачный
+            computer_img.set_colorkey((255, 255, 255))
             computer_img = computer_img.convert_alpha()
         
-        # Масштабируем до нужного размера
         computer_img = pygame.transform.scale(computer_img, (80, 80))
         print("[OK] Компьютер открытый загружен")
         return computer_img
@@ -42,19 +35,15 @@ def load_computer_closed():
     Загружает изображение закрытого компьютера.
     """
     try:
-        # Загружаем PNG с альфа-каналом
         computer_img = pygame.image.load(ASSETS_DIR / "comp-1.png")
         
-        # Если изображение имеет альфа-канал, используем convert_alpha()
         if computer_img.get_flags() & pygame.SRCALPHA:
             computer_img = computer_img.convert_alpha()
         else:
-            # Иначе конвертируем и устанавливаем прозрачность
             computer_img = computer_img.convert()
-            computer_img.set_colorkey((255, 255, 255))  # белый прозрачный
+            computer_img.set_colorkey((255, 255, 255))
             computer_img = computer_img.convert_alpha()
         
-        # Масштабируем до нужного размера
         computer_img = pygame.transform.scale(computer_img, (80, 80))
         print("[OK] Компьютер закрытый загружен")
         return computer_img
@@ -96,11 +85,7 @@ def _fit_alpha_image(img, size, padding=4, smooth=True):
 
 
 def load_inventory_images():
-    """
-    Загружает изображения инвентаря.
-    Размер увеличен для соответствия увеличенным кругам инвентаря.
-    При отсутствии файла используется цветная заглушка.
-    """
+    """Загружает иконки; для отсутствующих файлов создаёт цветные заглушки."""
     inventory_images = {}
     target_size = 70
     script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -152,7 +137,7 @@ def load_inventory_images():
 
 
 def load_emf_reader_images():
-    """Load the five player-authored EMF reader states without smoothing pixel art."""
+    """Загружает пять состояний ЭМП-ридера без сглаживания."""
     script_dir = os.path.dirname(os.path.abspath(__file__))
     search_paths = [
         os.path.join(script_dir, "assets"),
@@ -257,14 +242,10 @@ def load_projector_sprite():
 
 
 def load_trash_icon():
-    """
-    Загружает иконку корзины.
-    Оригинальный код из main.py без изменений.
-    """
+    """Загружает иконку корзины."""
     try:
         icon_path = ASSETS_DIR / "trach.png"
         img = pygame.image.load(icon_path).convert_alpha()
-        # Подгоним под размер кнопок с небольшим отступом
         trash_icon = pygame.transform.smoothscale(img, (28, 28))
         return trash_icon
     except Exception as e:
@@ -281,11 +262,9 @@ def load_level_background(game):
     
     expected_size = (game.world_width, game.world_height)
 
-    # Если кэш уже есть нужного размера — используем его
     if game.bg_level1 is not None and game.bg_level1.get_size() == expected_size:
         return game.bg_level1
 
-    # Если есть данные уровня с фоном
     if game.level_data and game.level_data.get("background"):
         bg_path = game.level_data["background"]
         # Если относительный путь, ищем относительно файла уровня
@@ -300,7 +279,6 @@ def load_level_background(game):
         except Exception as e:
             print(f"Ошибка загрузки фона из уровня: {e}")
     
-    # Загружаем дефолтный фон
     if not game.bg_level1:
         try:
             bg_img = pygame.image.load(DEFAULT_LEVEL_BACKGROUND_FILE).convert()
@@ -374,16 +352,13 @@ def load_ghost_sprite():
     try:
         ghost_img = pygame.image.load(ASSETS_DIR / "ghost.png")
         
-        # Если изображение имеет альфа-канал, используем convert_alpha()
         if ghost_img.get_flags() & pygame.SRCALPHA:
             ghost_img = ghost_img.convert_alpha()
         else:
-            # Иначе конвертируем и устанавливаем прозрачность
             ghost_img = ghost_img.convert()
-            ghost_img.set_colorkey((255, 255, 255))  # белый прозрачный
+            ghost_img.set_colorkey((255, 255, 255))
             ghost_img = ghost_img.convert_alpha()
         
-        # Масштабируем до размера персонажа
         ghost_size = int(TILE_SIZE * MAP_SCALE)
         ghost_img = pygame.transform.scale(ghost_img, (ghost_size, ghost_size))
         print("[OK] Приведение загружено")
@@ -393,11 +368,7 @@ def load_ghost_sprite():
         return None
 
 def load_cork_board(screen_width=None, screen_height=None):
-    """
-    Загружает фон пробковой доски для меню.
-    Растягивает изображение на ВЕСЬ экран, игнорируя пропорции.
-    """
-    # Определяем размер экрана
+    """Растягивает фон меню на весь экран без сохранения пропорций."""
     if screen_width and screen_height:
         w, h = screen_width, screen_height
     else:
@@ -409,17 +380,14 @@ def load_cork_board(screen_width=None, screen_height=None):
             w, h = SCREEN_WIDTH, SCREEN_HEIGHT
     
     try:
-        # Загружаем и сразу растягиваем на весь экран
         cork_img = pygame.image.load(MENU_BACKGROUND_FILE).convert()
-        # Принудительно растягиваем на весь экран (без сохранения пропорций)
         result = pygame.transform.scale(cork_img, (w, h))
         print(f"[OK] Фон меню: {w}x{h}")
         return result
     except Exception as e:
         print(f"[!] Ошибка загрузки menu_background.png: {e}")
-        # Fallback — сплошной цвет
         fallback = pygame.Surface((w, h))
-        fallback.fill((139, 90, 43))  # Коричневый
+        fallback.fill((139, 90, 43))
         return fallback
 
 def load_pin_images():
@@ -433,18 +401,15 @@ def load_pin_images():
         try:
             pin_img = pygame.image.load(ASSETS_DIR / pin_file)
             
-            # Если изображение имеет альфа-канал, используем convert_alpha()
             if pin_img.get_flags() & pygame.SRCALPHA:
                 pin_img = pin_img.convert_alpha()
             else:
-                # Иначе конвертируем и устанавливаем прозрачность
                 pin_img = pin_img.convert()
-                pin_img.set_colorkey((255, 255, 255))  # белый прозрачный
+                pin_img.set_colorkey((255, 255, 255))
                 pin_img = pin_img.convert_alpha()
             
-            # Масштабируем с сохранением пропорций
             original_width, original_height = pin_img.get_size()
-            target_width = 150  # Целевая ширина
+            target_width = 150
             scale_factor = target_width / original_width
             new_height = int(original_height * scale_factor)
             pin_img = pygame.transform.scale(pin_img, (target_width, new_height))

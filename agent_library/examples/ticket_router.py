@@ -1,4 +1,4 @@
-"""A second domain using the same library without game concepts."""
+"""Пример назначения заявок."""
 
 from autonomous_agents import AgentContext, AgentRuntime, Observation, Rule, RulePolicy
 

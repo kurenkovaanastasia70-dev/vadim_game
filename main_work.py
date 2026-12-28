@@ -65,7 +65,6 @@ DIFFICULTY_CONFIG = {
         "event_chance_multiplier": 0.70,
         "reward_bonus": 0,
         "blood_heal": 4,
-        # Как Amateur в Phasmophobia: медленный drain, длинный setup, охота с ~50%.
         "sanity_drain_multiplier": 0.70,
         "hunt_sanity_threshold": 50,
         "setup_phase_seconds": 90,
@@ -117,13 +116,13 @@ DIFFICULTY_CONFIG = {
     },
 }
 
-# Базовый пассивный drain в темноте (%/сек) для "маленькой карты", как в Phasmophobia.
+# Расход рассудка в темноте, процентов в секунду.
 SANITY_DARK_DRAIN_PER_SECOND = 0.12
 SANITY_SETUP_DRAIN_FACTOR = 0.70
 SANITY_SETUP_FLOOR = 50.0
 SANITY_NEAR_GHOST_DRAIN_PER_SECOND = 0.20
 SANITY_HUNT_DRAIN_PER_SECOND = 0.35
-# Свеча (firelight): сильно снижает пассивный drain в радиусе, но не как потолочный свет.
+# Свеча уменьшает расход рассудка, но не обнуляет его.
 SANITY_CANDLE_DRAIN_FACTOR = 0.20
 SANITY_CANDLE_RADIUS = 140
 SANITY_CANDLE_DURATION_SECONDS = 90
@@ -173,11 +172,8 @@ class Game:
         self.saves = self.load_saves()
         self.selected_save_slot = None
         
-        # Загружаем пины для меню
         self.pin_images = assets.load_pin_images()
         
-        # Загружаем фон пробковой доски один раз (после создания экрана)
-        # Размер берется из реального экрана
         self.cork_board_bg = assets.load_cork_board(
             screen_width=self.screen.get_width(),
             screen_height=self.screen.get_height()
@@ -193,14 +189,12 @@ class Game:
         ]
         self.howto_back_button = Button(50, 50, 160, 44, "Назад", RED)
         self.achievements_back_button = Button(50, 50, 160, 44, "Назад", RED)
-        # Журнал улик: ЭМП / УФ / радио и флаг панели
         self.journal_open = False
         self.journal_reset_confirm = False
         self.journal_evidence = self.default_journal_evidence()
         self.discovered_evidence = self.default_discovered_evidence()
         self.loaded_journal_evidence = None
         
-        # Создание кнопок для магазина
         self.shop_buttons = [
             Button(36, 28, 120, 36, "Назад", RED),
             Button(286, 156, 116, 32, "Купить", GREEN),
@@ -217,7 +211,6 @@ class Game:
             Button(286, 650, 116, 32, "Купить", GREEN),
         ]
         
-        # Создание кнопок для настроек
         self.settings_buttons = [
             Button(50, 50, 150, 40, "Назад", RED),
             Button(50, 100, 200, 40, "Громкость: 50%", GRAY),
@@ -225,7 +218,6 @@ class Game:
             Button(50, 200, 200, 40, "Сбросить настройки", RED)
         ]
         
-        # Создание кнопок для игрового экрана
         self.game_buttons = [
             Button(SCREEN_WIDTH - 120, 16, 98, 38, "Меню", RED),
         ]
@@ -281,12 +273,11 @@ class Game:
         self.achievements_panel_open = False
 
         self.level_background_colors = [
-            (0, 0, 0),     # базовый темный фон
-            (8, 10, 28),   # темно-синий оттенок
-            (10, 28, 10),  # темно-зеленый оттенок
-            (28, 10, 10)   # темно-красный оттенок
+            (0, 0, 0),
+            (8, 10, 28),
+            (10, 28, 10),
+            (28, 10, 10)
         ]
-        # Кнопки выбора сложности
         self.difficulty_buttons = [
             Button(SCREEN_WIDTH//2 - 150, 200, 300, 50, "Лёгкая", GRAY),
             Button(SCREEN_WIDTH//2 - 150, 270, 300, 50, "Нормальная", GRAY),
@@ -295,7 +286,6 @@ class Game:
             Button(SCREEN_WIDTH//2 - 100, 500, 200, 50, "Назад", RED)
         ]
 
-        # Кнопки экрана сохранений
         self.saves_buttons = [
             Button(50, 100, 200, 40, "Слот 1", GRAY),
             Button(50, 150, 200, 40, "Слот 2", GRAY),
@@ -303,15 +293,12 @@ class Game:
             Button(50, 250, 200, 40, "Назад", RED)
         ]
 
-        # Кнопки удаления для слотов 1-3 (иконка корзины)
         self.saves_delete_buttons = [
             Button(260, 100, 40, 40, "", RED),
             Button(260, 150, 40, 40, "", RED),
             Button(260, 200, 40, 40, "", RED)
         ]
-        # Кнопка "Новая игра" на экране сохранений
         self.saves_new_button = Button(50, 300, 200, 40, "Новая игра", GREEN)
-        # Загрузка изображения корзины
         self.trash_icon = None
 
         self.start_x = int(2 * TILE_SIZE * MAP_SCALE)
@@ -329,8 +316,7 @@ class Game:
         self.camera_y = 0
 
 
-        # ЗАГОТОВКА: Система спрайтов персонажа (16 спрайтов)
-        self.player_direction = "down"  # down, up, left, right
+        self.player_direction = "down"
         self.player_animation_frame = 0
         self.animation_timer = 0
         self.animation_speed = 120  # мс между кадрами
@@ -372,7 +358,6 @@ class Game:
             "свеча",
         ]
 
-        # Состояние для плавного движения
         self.keys_pressed = {
             pygame.K_LEFT: False,
             pygame.K_RIGHT: False,
@@ -386,14 +371,12 @@ class Game:
         self.move_timer = 0
         self.move_delay = 150  # миллисекунды между движениями
         
-        # Состояние для диалога сохранения
         self.show_save_prompt = False
         self.save_prompt_buttons = [
             Button(SCREEN_WIDTH//2 - 100, SCREEN_HEIGHT//2 + 20, 80, 40, "Да", GREEN),
             Button(SCREEN_WIDTH//2 + 20, SCREEN_HEIGHT//2 + 20, 80, 40, "Нет", RED)
         ]
         self.moving = False
-        # Временное информационное сообщение (малый диалог)
         self.info_message = None
         self.info_until = 0
         self.uv_mode = False
@@ -420,28 +403,23 @@ class Game:
         self.player_sprites = assets.load_player_sprites()
         self.radio_static_sound = assets.load_radio_static_sound()
         
-        # Менеджер приведений
         self.ghost_manager = GhostManager()
         
-        # Менеджер инвентаря
         self.inventory_manager = InventoryManager(self)
         
-        # Генерация стен на карте (по умолчанию или из уровня)
         self.level_data = None
-        self.level_file = None # Путь к файлу уровня
-        self.current_level_id = None  # Идентификатор уровня из реестра
+        self.level_file = None
+        self.current_level_id = None
         self.walls = []
-        self.ghost_spawns = []  # Спавны приведений
+        self.ghost_spawns = []
         self.computer_closed = assets.load_computer_closed()
         self.computer_open = assets.load_computer_open()
         
-        self.level_hitboxes = []  # Хитбоксы из уровня
+        self.level_hitboxes = []
         self.vignette_texture = None
         self.vignette_radius = 200
-        # Компьютер для магазина
     
         self.computer = self.computer_closed
-        # Позиция компьютера в правом нижнем углу
         self.computer_rect = None
         if self.computer:
             computer_size = int(80 * MAP_SCALE)
@@ -452,7 +430,7 @@ class Game:
                 computer_size,
                 computer_size
             )
-        self.near_computer = False  # Флаг близости к компьютеру
+        self.near_computer = False
         self.update_camera()
 
         self.ghost_activity = 0
@@ -548,7 +526,7 @@ class Game:
         return True
 
     def photo_reward_multiplier(self):
-        """Map the four game difficulties to Phasmophobia's x1..x4 rewards."""
+        """Множитель награды за фото по сложности: от 1 до 4."""
         return max(1, min(4, int(self.difficulty_index) + 1))
 
     def get_photo_reward_breakdown(self):
@@ -627,7 +605,7 @@ class Game:
             self.activity_event_cooldown_ticks -= 1
 
         if self.ghost_activity >= 75 and self.activity_event_cooldown_ticks <= 0:
-            # Как в Phasmophobia: чем ниже рассудок, тем чаще ghost events.
+            # При низком рассудке события призрака происходят чаще.
             sanity_factor = 1.0 + max(0.0, (100.0 - float(self.player_sanity)) / 100.0)
             chance = 0.012 * cfg["event_chance_multiplier"] * sanity_factor
             if random.random() < chance:
@@ -637,7 +615,7 @@ class Game:
             if self.can_ghost_attempt_hunt():
                 self.start_activity_hunt()
             else:
-                # Как в Phasmophobia: высокая активность без низкого sanity не стартует охоту.
+                # Высокой активности недостаточно для охоты: нужен низкий рассудок.
                 self.ghost_activity = 96.0
 
     def trigger_activity_event(self):
@@ -652,7 +630,7 @@ class Game:
         ]), 1300)
 
     def spawn_lit_candle(self, x, y):
-        """Ставит lit firelight на карту (анти-drain в радиусе)."""
+        """Ставит свечу, снижающую расход рассудка рядом с игроком."""
         if not hasattr(self, "lit_candles") or self.lit_candles is None:
             self.lit_candles = []
         self.lit_candles.append({
@@ -671,7 +649,7 @@ class Game:
         self.lit_candles = alive
 
     def is_near_firelight(self):
-        """Есть ли рядом горящая свеча (firelight из Phasmophobia)."""
+        """Проверяет, есть ли рядом горящая свеча."""
         px = float(self.player_rect.centerx)
         py = float(self.player_rect.centery)
         for candle in getattr(self, "lit_candles", None) or []:
@@ -855,7 +833,6 @@ class Game:
             self.setup_timer_hint_until = 0
             self.push_state(GameState.SHOP)
             return True
-        # TODO: добавить сюда остальные механики взаимодействия в радиусе.
         self._show_game_info("Рядом нет предметов для взаимодействия.", 900)
         return False
 
@@ -906,7 +883,7 @@ class Game:
         self.activity_flash_until = 0
 
     def reset_sanity(self, start_setup=True):
-        """Сбрасывает рассудок к 100% и опционально запускает setup-фазу как в Phasmophobia."""
+        """Восстанавливает рассудок до 100% и при необходимости запускает подготовку."""
         self.player_sanity = 100.0
         self.sanity_low_warned = False
         self.flashlight_on = bool(self.inventory.get("фонарик", False))
@@ -925,7 +902,6 @@ class Game:
         self.setup_phase_ticks = max(0, seconds * FPS)
         self.setup_complete_banner_until = 0
         self.setup_timer_shop_seen = False
-        # Оранжевое предупреждение без цифр, ~2 секунды.
         if self.setup_phase_ticks > 0:
             self.setup_timer_hint_until = pygame.time.get_ticks() + 2000
         else:
@@ -935,7 +911,7 @@ class Game:
         return getattr(self, "setup_phase_ticks", 0) > 0
 
     def announce_setup_complete(self):
-        """Конец setup: 00:00 на компьютере + радио-анонс + баннер (прямоугольники не пересекаются)."""
+        """Обнуляет таймер компьютера и показывает сообщение об окончании подготовки."""
         self.setup_complete_banner_until = pygame.time.get_ticks() + 3200
         self.setup_timer_hint_until = 0
         self.trigger_radio_feedback(
@@ -944,21 +920,18 @@ class Game:
         )
 
     def is_flashlight_lit(self):
-        """Фонарик куплен и включён. Даёт видимость, но в Phasmophobia НЕ останавливает sanity drain."""
+        """Проверяет, куплен ли фонарик и включён ли он."""
         return bool(self.inventory.get("фонарик", False) and getattr(self, "flashlight_on", False))
 
     def is_in_darkness_for_sanity(self):
-        """
-        Для sanity: пока нет комнатных выключателей, расследование считается "тёмной зоной".
-        Как в Phasmophobia: обычный фонарик не блокирует пассивный drain.
-        """
+        """Без комнатных выключателей вся локация считается тёмной. Фонарик на это не влияет."""
         return True
 
     def hunt_sanity_threshold(self):
         return float(self.difficulty_config().get("hunt_sanity_threshold", 50))
 
     def can_ghost_attempt_hunt(self):
-        """Как в Phasmophobia: охота возможна только ниже порога рассудка и вне setup-фазы."""
+        """Охота разрешена ниже порога рассудка после завершения подготовки."""
         if self.is_setup_phase():
             return False
         return self.player_sanity < self.hunt_sanity_threshold()
@@ -994,15 +967,15 @@ class Game:
             self.announce_setup_complete()
 
     def tick_sanity(self):
-        """Пассивный расход рассудка по правилам Phasmophobia (фонарик не спасает sanity)."""
+        """Обновляет рассудок с учётом подготовки, свечи, близости призрака и охоты."""
         self.tick_setup_phase_clock()
 
         cfg = self.difficulty_config()
         drain = 0.0
 
         # 1) Базовый drain на локации без потолочного света комнаты.
-        # Фонарик тут намеренно не проверяем: в Phasmo он не останавливает sanity.
-        # Свеча (firelight) сильно снижает, но не обнуляет drain полностью.
+        # Фонарик влияет только на видимость.
+        # Свеча уменьшает расход рассудка, но не обнуляет его.
         if self.is_in_darkness_for_sanity():
             dark = SANITY_DARK_DRAIN_PER_SECOND
             if self.is_near_firelight():
@@ -1274,16 +1247,12 @@ class Game:
             mechanics.scale_level_data(self.level_data, MAP_SCALE)
             self.world_width = int(self.level_data.get("world_width", SCREEN_WIDTH * MAP_SCALE))
             self.world_height = int(self.level_data.get("world_height", SCREEN_HEIGHT * MAP_SCALE))
-            # Загружаем стены
             self.walls = mechanics.generate_walls(self.level_data)
             self.walls = mechanics.add_map_boundary_walls(
                 self.walls, self.world_width, self.world_height, MAP_SCALE
             )
-            # Загружаем хитбоксы
             self.level_hitboxes = mechanics.get_hitboxes_from_level(self.level_data)
-            # Загружаем спавны приведений
             self.ghost_spawns = mechanics.get_ghost_spawns_from_level(self.level_data)
-            # Спавним приведений (передаем level_data для чтения комнат)
             self.ghost_manager.spawn_ghosts_from_level(
                 self.ghost_spawns,
                 self.walls,
@@ -1292,7 +1261,6 @@ class Game:
                 excluded_ghost_kind=self.excluded_ghost_kind_once,
             )
             self.excluded_ghost_kind_once = None
-            # Загружаем компьютер
             computer_rect = mechanics.get_computer_from_level(self.level_data)
             if computer_rect:
                 self.computer_rect = computer_rect
@@ -1353,12 +1321,11 @@ class Game:
             else:
                 self.reset_sanity(start_setup=True)
             self.apply_difficulty_to_ghosts()
-            # Создаём текстуру виньетки для эффекта затемнения (один раз при загрузке)
             self.vignette_texture = None
             self.update_camera()
         else:
             print(f"Не удалось загрузить уровень: {level_file_path}")
-            self.vignette_texture = None  # Эффект затемнения всегда при входе в уровень
+            self.vignette_texture = None
             self.update_camera()
     
     def _create_vignette_texture(self):
@@ -1420,7 +1387,6 @@ class Game:
             return
 
         self.current_level_id = level_id
-        # Загружаем данные уровня через существующую функцию
         self.load_level(level_path)
         self._after_level_ready()
 
@@ -1430,7 +1396,6 @@ class Game:
         используя реестр уровней. При отсутствии записи в реестре
         используется старый механизм поиска levelN.json / level.json.
         """
-        # 1) Пытаемся найти уровень в реестре
         level_path = level_config.get_level_file_path_by_number(self.player_level)
         if level_path and os.path.exists(level_path):
             meta = level_config.get_level_by_number(self.player_level)
@@ -1442,8 +1407,8 @@ class Game:
 
         # 2) Фолбэк: старое поведение по файлам
         level_files = [
-            f"level{self.player_level}.json",  # level1.json, level2.json и т.д.
-            "level.json",  # Дефолтный уровень
+            f"level{self.player_level}.json",
+            "level.json",
         ]
 
         for level_file in level_files:
@@ -1496,11 +1461,10 @@ class Game:
         self.reset_ghost_activity()
         self.reset_sanity(start_setup=True)
         self.tasks, self.achievements_table = self.progress_manager.new_state()
-    
-        
+
+
     def buy_item(self, item_name, cost):
         """Покупка предмета в магазине"""
-        #Todo: реализовать систему выкидывания при переполнении стека предметов
         item_type = self.inventory_manager.item_type_from_name(item_name)
         is_consumable = item_type in self.inventory_manager.item_counts if item_type else False
         if item_type and not self.inventory_manager.can_receive_item(item_type):
@@ -1730,7 +1694,6 @@ class Game:
             else:
                 self.reset_inventory()
             
-            # Загружаем количество предметов (аккумуляторы, кровь)
             saved_counts = save_data.get("item_counts", None)
             if saved_counts:
                 from inventory_system import ItemType
@@ -1774,12 +1737,11 @@ class Game:
             self._write_saves()
         if self.selected_save_slot == slot:
             self.selected_save_slot = None
-    
+
 
     def apply_display_mode(self):
         flags = pygame.FULLSCREEN if self.fullscreen else 0
         self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), flags)
-        # Перезагружаем фон меню под новый размер экрана
         self.cork_board_bg = assets.load_cork_board(
             screen_width=self.screen.get_width(),
             screen_height=self.screen.get_height()
@@ -1798,32 +1760,26 @@ class Game:
             self.state_stack.clear()
         if new_state != self.state:
             self.previous_state = self.state
-            # Останавливаем движение при выходе из игры
             if self.state == GameState.GAME and new_state != GameState.GAME:
                 self.moving = False
                 for key in self.keys_pressed:
                     self.keys_pressed[key] = False
             self.state = new_state
-            # Сбрасываем позицию персонажа при переходе в игру
             if new_state == GameState.GAME:
                 self.reset_player_position()
-                # Перезагружаем уровень для текущего уровня
                 self.load_level_for_current_level()
 
     def push_state(self, new_state):
         if new_state != self.state:
             self.state_stack.append(self.state)
             self.previous_state = self.state
-            # Останавливаем движение при выходе из игры
             if self.state == GameState.GAME and new_state != GameState.GAME:
                 self.moving = False
                 for key in self.keys_pressed:
                     self.keys_pressed[key] = False
             self.state = new_state
-            # Сбрасываем позицию персонажа при переходе в игру
             if new_state == GameState.GAME:
                 self.reset_player_position()
-                # Перезагружаем уровень для текущего уровня
                 self.load_level_for_current_level()
     def go_back(self):
         if self.state_stack:
@@ -1873,7 +1829,6 @@ class Game:
                         word = "предмет" if count == 1 else ("предмета" if count == 2 else "предметов")
                         self._show_game_info(f"Призрак разбросал {count} {word}!", 1200)
                         self.drain_sanity(2.0, reason="item_throw")
-                # Столкновение с приведением — отнимаем HP
                 now = pygame.time.get_ticks()
                 if self.ghost_manager.check_player_collision(self.player_rect):
                     if self.take_ghost_hit(now):
@@ -1887,7 +1842,7 @@ class Game:
             draws.draw_game(self)
         elif self.state == GameState.SHOP:
             self.moving = False
-            # Как таймер в фургоне Phasmo: countdown идёт, пока смотришь «компьютер».
+            # Подготовка продолжается, пока открыт компьютер.
             if self.player_hp > 0:
                 self.tick_setup_phase_clock()
             draws.draw_shop(self)
@@ -1912,15 +1867,12 @@ class Game:
             draws.draw_boost_pick(self)
         if self.state in (GameState.GAME, GameState.SHOP) or self.developer_mode.scenarios.current:
             self.developer_mode.draw(self.screen, self)
-        # Отображаем информационное сообщение поверх всех экранов
         if self.info_message and pygame.time.get_ticks() < self.info_until:
-            # Полупрозрачный фон
             overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
             overlay.set_alpha(128)
             overlay.fill(BLACK)
             self.screen.blit(overlay, (0, 0))
             
-            # Диалоговое окно для сообщения
             lines = str(self.info_message).splitlines() or [str(self.info_message)]
             line_height = 30
             info_rect = pygame.Rect(

@@ -1,7 +1,4 @@
-"""
-Модуль системы инвентаря с классами для каждого предмета.
-Архитектура: базовый класс Item + конкретные предметы + InventoryManager.
-"""
+"""Предметы, размещение и хранение инвентаря."""
 import pygame
 import random
 import math
@@ -12,13 +9,12 @@ from constants import TILE_SIZE, MAP_SCALE
 
 
 class ItemType(Enum):
-    """Типы предметов инвентаря. Приведения: летающие/ходящие — пока не реализовано."""
     FLASHLIGHT = "фонарик"       # реализовано при регулировке освещения
     RED_DUST = "красная пыль"    # основной спрайт есть; нет спрайта, меняющего структуру. Только для летающих приведений
     SALT = "соль"                # только для ходящих приведений
     PROJECTOR = "проектор"       # ставится в комнате, нельзя на проходах
     BATTERY = "аккумулятор"      # одна охота на аккумулятор (питание проектора)
-    CROSS = "крест"              # убирает приведение с карты на время. TODO: добавить звук
+    CROSS = "крест"              # временно скрывает призрака
     BLOOD = "кровь"              # хилит. Купить, затем выбрать для применения
     RADIO = "радио"              # запрос состояния и местоположения призрака
     EMF = "эмп"                  # скан уровней ЭМП 1..5
@@ -28,7 +24,6 @@ class ItemType(Enum):
 
 
 class Item(ABC):
-    """Базовый класс для всех предметов инвентаря"""
     
     def __init__(self, item_type: ItemType):
         self.item_type = item_type
@@ -47,7 +42,7 @@ class Item(ABC):
 
 
 class Flashlight(Item):
-    """Фонарик — включает/выключает видимость. Как в Phasmophobia, sanity от него не защищает."""
+    """Переключает фонарик; на расход рассудка он не влияет."""
 
     def __init__(self):
         super().__init__(ItemType.FLASHLIGHT)
@@ -99,7 +94,6 @@ class Radio(Item):
         if hasattr(game, "increase_ghost_activity"):
             game.increase_ghost_activity(9 if ok else 5, "radio")
         if hasattr(game, "drain_sanity"):
-            # Контакт через spirit box / радио в Phasmophobia тоже бьёт по sanity.
             game.drain_sanity(5.0 if ok else 2.0, reason="radio")
         return True
 
@@ -308,7 +302,7 @@ class PlacedProjector:
             )
 
 class Cross(Item):
-    """Крест — убирает приведение с карты на определённое время. TODO: добавить звук при использовании"""
+    """Временно скрывает призрака."""
     
     def __init__(self):
         super().__init__(ItemType.CROSS)
@@ -350,15 +344,14 @@ class PlaceableItem(Item):
 
 
 class RedDust(PlaceableItem):
-    """Красная пыль — срабатывает при контакте. sprite_active=redsand to level.png, sprite_triggered=redsand dif.png (загружаются в assets.load_placement_sprites)"""
+    """Срабатывает при проходе летающего призрака."""
     
     def __init__(self, sprite_active, sprite_triggered):
         super().__init__(ItemType.RED_DUST, sprite_active, sprite_triggered)
 
 
 class Salt(PlaceableItem):
-    """Соль — только для ходящих приведений. Срабатывает при проходе.
-    TODO: приведения пока не разделены на летающих/ходящих."""
+    """Срабатывает при проходе ходящего призрака."""
     
     def __init__(self, sprite_active, sprite_triggered):
         super().__init__(ItemType.SALT, sprite_active, sprite_triggered)
@@ -367,8 +360,7 @@ class Salt(PlaceableItem):
 PLACED_ITEM_SIZE = PLACED_ITEM_HITBOX_SIZE  # совместимость со старым кодом
 
 class PlacedItem:
-    """Экземпляр размещённого предмета на карте.
-    Срабатывает при коллизии с призраком. Пока is_flying не реализован — пыль и соль срабатывают от всех призраков."""
+    """Размещённый предмет: положение, спрайт и состояние срабатывания."""
     
     def __init__(self, x, y, item_type, sprite_active, sprite_triggered):
         self.x = x
@@ -384,7 +376,7 @@ class PlacedItem:
         self.triggered = False
     
     def trigger(self):
-        """Срабатывание при контакте призрака. Пока без проверки is_flying/is_walking."""
+        """Помечает предмет сработавшим и меняет спрайт."""
         if not self.triggered and self.sprite_triggered:
             self.triggered = True
             self.current_sprite = self.sprite_triggered
@@ -579,20 +571,17 @@ class DroppedInventoryItem:
 
 
 class InventoryManager:
-    """Менеджер инвентаря - управляет всеми предметами и их использованием"""
     
     def __init__(self, game):
         self.game = game
         self.active_hand_item = None
         
-        # Загружаем спрайты для размещаемых предметов из assets
         import assets
         dust_active, dust_triggered, salt_active, salt_triggered = assets.load_placement_sprites()
         self.projector_sprite = assets.load_projector_sprite()
         self.placed_projector = None  # максимум один на карте
         self.moving_projector = None  # при перемещении
         
-        # Создаём экземпляры всех предметов
         self.items = {
             ItemType.FLASHLIGHT: Flashlight(),
             ItemType.BATTERY: Battery(),
@@ -608,7 +597,6 @@ class InventoryManager:
             ItemType.SALT: Salt(salt_active, salt_triggered)
         }
         
-        # Счётчики для расходных предметов
         self.item_counts = {
             ItemType.BATTERY: 0,
             ItemType.BLOOD: 0,
@@ -618,12 +606,10 @@ class InventoryManager:
             ItemType.SALT: 0,
         }
         
-        # Размещённые предметы на карте
         self.placed_items = []
         self.moving_placed_item = None
         self.dropped_items = []
         
-        # Режим размещения
         self.placement_mode = False
         self.selected_item_type = None
 
@@ -756,25 +742,21 @@ class InventoryManager:
             self.dropped_items.append(DroppedInventoryItem(raw.get("x", 0), raw.get("y", 0), item_type))
     
     def get_count(self, item_type: ItemType) -> int:
-        """Получить количество расходного предмета"""
         return self.item_counts.get(item_type, 0)
     
     def increase_count(self, item_type: ItemType, amount=1, autosave=True):
-        """Увеличить количество предмета"""
         if item_type in self.item_counts:
             self.item_counts[item_type] += amount
             if autosave and hasattr(self.game, "autosave_current_slot"):
                 self.game.autosave_current_slot()
     
     def decrease_count(self, item_type: ItemType, amount=1):
-        """Уменьшить количество предмета"""
         if item_type in self.item_counts:
             self.item_counts[item_type] = max(0, self.item_counts[item_type] - amount)
             if hasattr(self.game, "autosave_current_slot"):
                 self.game.autosave_current_slot()
     
     def use_item(self, item_type: ItemType) -> bool:
-        """Использовать предмет"""
         item = self.items.get(item_type)
         if item and item.is_owned(self.game):
             ok = item.use(self.game)
@@ -859,12 +841,10 @@ class InventoryManager:
         return False
     
     def start_placement(self, item_type: ItemType):
-        """Начать режим размещения предмета"""
         self.placement_mode = True
         self.selected_item_type = item_type
     
     def cancel_placement(self):
-        """Отменить режим размещения"""
         if self.moving_placed_item:
             self.placed_items.append(self.moving_placed_item)
             self.moving_placed_item = None
@@ -959,9 +939,7 @@ class InventoryManager:
         if not self.placement_mode or not self.selected_item_type:
             return False
         
-        # Проектор: размещение или перемещение
         if self.selected_item_type == ItemType.PROJECTOR:
-            # Клик по уже размещённому проектору — поднимаем для перемещения
             if self.placed_projector and self.placed_projector.rect.collidepoint(x, y):
                 self.moving_projector = self.placed_projector
                 self.placed_projector = None
@@ -1026,11 +1004,9 @@ class InventoryManager:
     
     def draw(self, screen, camera_x=0, camera_y=0):
         """Отрисовка размещённых предметов и предпросмотра"""
-        # Размещённые предметы
         for item in self.placed_items:
             item.draw(screen, camera_x=camera_x, camera_y=camera_y)
         
-        # Проектор
         debug = getattr(self.game.ghost_manager, 'debug_mode', False)
         if self.placed_projector:
             self.placed_projector.draw(
@@ -1040,7 +1016,6 @@ class InventoryManager:
                 camera_y=camera_y
             )
         
-        # Режим размещения
         if self.placement_mode and self.selected_item_type:
             if self.selected_item_type == ItemType.PROJECTOR:
                 for cx, cy in self._get_valid_placement_cells():

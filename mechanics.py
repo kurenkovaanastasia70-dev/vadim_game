@@ -19,7 +19,7 @@ import json
 TOP_BAR = 100
 MOVE_STEP = max(10, (TILE_SIZE * MAP_SCALE) // 3)  # шаг движения в масштабе карты
 
-# HUD инвентаря (только экран): один источник правды для draws.py и handlers.py
+# Экранная геометрия слотов общая для отрисовки и обработки кликов.
 INVENTORY_ITEMS_PER_ROW = 6
 INVENTORY_X_START = 52
 INVENTORY_X_STEP = 82
@@ -74,15 +74,13 @@ def update_player_movement(game):
         return
     current_time = pygame.time.get_ticks()
     
-    # Уменьшаем задержку для более плавного движения
     move_delay = max(1, int(game.move_delay / (2 * getattr(game.developer_mode, "speed_multiplier", 1.0))))
     
     if current_time - game.move_timer >= move_delay:
         dx, dy = 0, 0
 
-        # Определяем направление движения (поддержка диагоналей)
-        keys = pygame.key.get_pressed()  # Получаем текущее состояние клавиш
-        step = MOVE_STEP // 2 if keys[pygame.K_LSHIFT] else MOVE_STEP  # Замедление при Shift
+        keys = pygame.key.get_pressed()
+        step = MOVE_STEP // 2 if keys[pygame.K_LSHIFT] else MOVE_STEP
 
         left = game.keys_pressed[pygame.K_LEFT] or game.keys_pressed[pygame.K_a]
         right = game.keys_pressed[pygame.K_RIGHT] or game.keys_pressed[pygame.K_d]
@@ -98,7 +96,6 @@ def update_player_movement(game):
         if down:
             dy += step
 
-        # Направление спрайта выбираем по последнему ненулевому смещению
         if dx < 0:
             game.player_direction = "left"
         elif dx > 0:
@@ -109,7 +106,6 @@ def update_player_movement(game):
             game.player_direction = "down"
         game.moving = False
         if dx != 0 or dy != 0:
-            # Пробуем переместиться по X и Y
             for axis, delta in [("x", dx), ("y", dy)]:
                 if delta == 0:
                     continue
@@ -126,9 +122,7 @@ def update_player_movement(game):
             game.move_timer = current_time
         else:
             game.moving = False
-    # Проверяем близость к компьютеру (зона взаимодействия, не «центр–центр»:
-    # коллизия с rect компьютера не даёт подойти к центру ближе ~половины суммы размеров,
-    # поэтому старый порог 100 px на увеличенной карте почти никогда не срабатывал.)
+    # Расстояние считаем до границы компьютера: коллизия не даёт подойти к его центру.
     if game.computer_rect:
         pad = int(48 * MAP_SCALE)
         zone = game.computer_rect.inflate(pad * 2, pad * 2)
@@ -144,68 +138,28 @@ def update_player_movement(game):
     game.update_camera()
 
 
-
-
-
-
-
-
-
 def generate_walls():
-    """
-    Создает стены для первого уровня, разделяющие карту на три комнаты.
-    
-    СТРУКТУРА КОМНАТ:
-    - Вертикальная стена посередине экрана разделяет карту на левую и правую части
-    - Горизонтальная стена в правой части делит её пополам на две комнаты
-    
-    Рабочая область:
-    - Ширина: 0 до SCREEN_WIDTH (по всему экрану)
-    - Высота: от TOP_BARRIER (100) до SCREEN_HEIGHT (768)
-    
-    Комнаты:
-    - Комната 1 (левая):          x от 0 до ~512, y от 100 до 768 (вся левая половина)
-    - Комната 2 (правая верхняя): x от ~512 до 1024, y от 100 до ~434
-    - Комната 3 (правая нижняя):  x от ~512 до 1024, y от ~434 до 768
-    
-    Стены:
-    - Вертикальная стена: разделяет левую и правую части (посередине экрана, x ≈ 512)
-    - Горизонтальная стена: разделяет правую часть на верхнюю и нижнюю (y ≈ 434, только в правой части)
-    
-    Проходы:
-    - В вертикальной стене есть проход для перехода между левой и правой частями
-    - В горизонтальной стене есть проход для перехода между верхней и нижней правыми комнатами
-    - Ширина проходов 100px (достаточно для персонажа размером 50px)
-    """
+    """Создаёт три комнаты с проходами для уровня без JSON-карты."""
     walls = []
     
-    # Рабочая область (по всему экрану)
     work_area_width = SCREEN_WIDTH
     work_area_height = SCREEN_HEIGHT - TOP_BAR
     
-    # Середина экрана по ширине (разделяет левую и правую части)
     middle_x = work_area_width // 2
     
-    # Середина правой части по высоте (разделяет верхнюю и нижнюю правые комнаты)
     right_middle_y = TOP_BAR + work_area_height // 2
     
-    # Толщина стен
     wall_thickness = 30
     
-    # Ширина прохода между комнатами (достаточно для персонажа размером 50px)
     passage_width = 100
     
-    # Цвет стен - коричневый
-    wall_color = (139, 90, 43)  # Коричневый
+    wall_color = (139, 90, 43)
     
-    # ВЕРТИКАЛЬНАЯ СТЕНА: разделяет левую и правую части (посередине экрана)
     vertical_wall_x = middle_x - wall_thickness // 2
     
-    # Проход в вертикальной стене (в средней части по высоте)
     vertical_passage_y_start = TOP_BAR + work_area_height // 2 - passage_width // 2
     vertical_passage_y_end = vertical_passage_y_start + passage_width
     
-    # Верхняя часть вертикальной стены
     if vertical_passage_y_start > TOP_BAR:
         vertical_wall_top = pygame.Rect(
             vertical_wall_x,
@@ -215,7 +169,6 @@ def generate_walls():
         )
         walls.append((vertical_wall_top, wall_color))
     
-    # Нижняя часть вертикальной стены (после прохода)
     if vertical_passage_y_end < SCREEN_HEIGHT:
         vertical_wall_bottom = pygame.Rect(
             vertical_wall_x,
@@ -225,15 +178,11 @@ def generate_walls():
         )
         walls.append((vertical_wall_bottom, wall_color))
     
-    # ГОРИЗОНТАЛЬНАЯ СТЕНА: разделяет правую часть на верхнюю и нижнюю комнаты
     horizontal_wall_y = right_middle_y - wall_thickness // 2 +150
     
-    # Проход в горизонтальной стене (в правой части по ширине)
-    # Проход начинается на некотором расстоянии от вертикальной стены
-    horizontal_passage_x_start = middle_x + 150  # Проход начинается на 150px от вертикальной стены
+    horizontal_passage_x_start = middle_x + 150
     horizontal_passage_x_end = horizontal_passage_x_start + passage_width
     
-    # Левая часть горизонтальной стены (от вертикальной стены до прохода)
     if horizontal_passage_x_start > middle_x:
         horizontal_wall_left = pygame.Rect(
             middle_x,
@@ -243,7 +192,6 @@ def generate_walls():
         )
         walls.append((horizontal_wall_left, wall_color))
     
-    # Правая часть горизонтальной стены (от прохода до правого края экрана)
     if horizontal_passage_x_end < SCREEN_WIDTH:
         horizontal_wall_right = pygame.Rect(
             horizontal_passage_x_end,
@@ -330,7 +278,7 @@ def get_computer_from_level(level_data):
     """
     if level_data and "computer" in level_data:
         comp = level_data["computer"]
-        if comp is not None:  # Проверяем, что computer не None
+        if comp is not None:
             try:
                 rect = pygame.Rect(
                     comp["x"],

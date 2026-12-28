@@ -82,7 +82,6 @@ def _draw_crt_atmosphere(game):
     now = pygame.time.get_ticks()
     threat = game.threat_level() if hasattr(game, "threat_level") else 0.0
 
-    # Красная вспышка только при реальной угрозе и заметно слабее прежней.
     if threat > 0.45:
         pulse = 0.5 + 0.5 * ((now // 180) % 2)
         danger_alpha = int(8 + 22 * (threat - 0.45) / 0.55 * pulse)
@@ -153,7 +152,6 @@ def _draw_compact_status_hud(game):
     activity_label = small.render(f"Активность призрака: {activity}%", True, (145, 170, 160))
     game.screen.blit(activity_label, (hud_x + 12, hud_y + 52))
 
-    # Полоска рассудка (как sanity meter в Phasmophobia).
     sanity_bar = pygame.Rect(hud_x + 12, hud_y + 72, hud_w - 24, 8)
     pygame.draw.rect(game.screen, (42, 54, 49), sanity_bar, border_radius=4)
     sanity_fill = int(sanity_bar.w * (sanity / 100))
@@ -666,7 +664,6 @@ def draw_howto(game):
     y = body_rect.y + 50
     dim = (200, 205, 215)
 
-    # Таблица: клавиша — действие
     table_title = h_f.render("Клавиши (в игре, после покупок)", True, (160, 200, 255))
     game.screen.blit(table_title, (x0, y))
     y += 30
@@ -943,7 +940,6 @@ def draw_achievements_window(game, standalone=False):
 
 
 def draw_menu(game):
-    # Рисуем пробковую доску как фон (загружена один раз при инициализации)
     if hasattr(game, "cork_board_bg") and game.cork_board_bg:
         game.screen.blit(game.cork_board_bg, (0, 0))
     else:
@@ -995,7 +991,6 @@ def draw_menu(game):
     for y in range(0, SCREEN_HEIGHT, 5):
         pygame.draw.line(game.screen, (0, 0, 0, 26), (0, y), (SCREEN_WIDTH, y))
 
-    # Рисуем пины вместо обычных кнопок
     for button in game.menu_buttons:
         button.draw(game.screen)
 
@@ -1127,26 +1122,14 @@ def draw_shop(game):
 
 
 def draw_settings(game):
-    """
-    Отрисовывает экран настроек.
-    
-    Этот метод рисует:
-    - Фон настроек
-    - Заголовок "НАСТРОЙКИ"
-    - Все кнопки настроек
-    """
-    # Заполняем экран темно-серым цветом
     game.screen.fill(DARK_GRAY)
     
-    # Создаем шрифт для заголовка
     font = pygame.font.Font(None, 48)
     
-    # Создаем и отображаем заголовок
     title = font.render("НАСТРОЙКИ", True, WHITE)
     title_rect = title.get_rect(center=(SCREEN_WIDTH//2, 50))
     game.screen.blit(title, title_rect)
     
-    # Отрисовываем все кнопки настроек
     for button in game.settings_buttons:
         button.draw(game.screen)
 
@@ -1168,15 +1151,11 @@ def draw_saves(game):
     for button in game.saves_buttons:
         button.draw(game.screen)
     for del_btn in game.saves_delete_buttons:
-        # Рисуем подложку кнопки
         del_btn.draw(game.screen)
-        # Если иконка загрузилась — рисуем её по центру кнопки
         if game.trash_icon is not None:
             icon_rect = game.trash_icon.get_rect(center=del_btn.rect.center)
             game.screen.blit(game.trash_icon, icon_rect)
-    # Кнопка "Новая игра"
     game.saves_new_button.draw(game.screen)
-    # Показываем информацию о слотах
     font_small = pygame.font.Font(None, 24)
     for i in range(3):
         slot_data = game.saves.get(f"slot{i+1}")
@@ -1190,7 +1169,6 @@ def draw_saves(game):
         else:
             text = font_small.render("Пусто", True, GRAY)
             game.screen.blit(text, (360, 110 + i * 50))
-    # Вывод выбранного слота
     status_font = pygame.font.Font(None, 28)
     selected_text = "Выбранный слот: нет" if not game.selected_save_slot else f"Выбранный слот: {game.selected_save_slot}"
     sel_surface = status_font.render(selected_text, True, WHITE)
@@ -1459,17 +1437,7 @@ def draw_boost_pick(game):
 
 
 def draw_game(game):
-    """
-    Отрисовывает игровой экран.
-    
-    Этот метод рисует:
-    - Черный фон (для темной атмосферы)
-    - Заголовок с номером уровня
-    - Сетку игрового поля (пока как заготовка)
-    - Кнопки игрового интерфейса
-    - Информацию о игроке (деньги, уровень)
-    """
-    # Задний фон уровня 1 из изображения (масштаб по размеру экрана)
+    """Рисует мир, затем освещение и интерфейс."""
     bg_level1 = assets.load_level_background(game)
     if bg_level1 is not None:
         game.screen.blit(bg_level1, (-game.camera_x, -game.camera_y))
@@ -1479,15 +1447,9 @@ def draw_game(game):
     for wall_rect, wall_color in game.walls:
         wall_screen = wall_rect.move(-game.camera_x, -game.camera_y)
         pygame.draw.rect(game.screen, wall_color, wall_screen)
-        # Добавляем обводку для лучшей видимости
         pygame.draw.rect(game.screen, DARK_GRAY, wall_screen, 2)
-    
-    # Сетка временно отключена
-    
-    # КНОПКИ, ИНВЕНТАРЬ И ИНФОРМАЦИЯ БУДУТ НАРИСОВАНЫ ПОСЛЕ ЗАТЕМНЕНИЯ (в конце функции)
 
 
-    # обновление кадра анимации только при движении
     game.inventory_manager.draw(game.screen, game.camera_x, game.camera_y)
 
     current_time = pygame.time.get_ticks()
@@ -1495,7 +1457,6 @@ def draw_game(game):
 
     if game.moving and current_time - game.animation_timer > game.animation_speed:
         game.animation_timer = current_time
-        # Проверяем, что спрайты загружены и список не пустой
         if (game.player_direction in game.player_sprites and 
             len(game.player_sprites[game.player_direction]) > 0):
             game.player_animation_frame = (
@@ -1503,12 +1464,10 @@ def draw_game(game):
             ) % len(game.player_sprites[game.player_direction])
 
 
-    # получение текущего кадра
     sprite = None
-    if game.player_direction in game.player_sprites:  # если есть спрайты для этого направления
-        frames = game.player_sprites[game.player_direction]  # получаем спрайты для этого направления
-        if frames and len(frames) > 0:  # если есть спрайты для этого направления
-            # Проверяем, что индекс не выходит за границы
+    if game.player_direction in game.player_sprites:
+        frames = game.player_sprites[game.player_direction]
+        if frames and len(frames) > 0:
             game.player_animation_frame %= len(frames)
             sprite = frames[game.player_animation_frame]
 
@@ -1529,10 +1488,9 @@ def draw_game(game):
     player_draw_rect = pygame.Rect(0, 0, player_visual_size, player_visual_size)
     player_draw_rect.center = player_screen_rect.center
     
-    # отрисовка персонажа
     if sprite:
         game.screen.blit(sprite, player_draw_rect.topleft)
-    else:  # fallback — если спрайты не загрузились
+    else:
         pygame.draw.ellipse(game.screen, (235, 205, 170), player_draw_rect.inflate(-player_visual_size // 3, -player_visual_size // 2))
         pygame.draw.rect(game.screen, (58, 105, 165), player_draw_rect.inflate(-player_visual_size // 4, -player_visual_size // 5), border_radius=8)
 
@@ -1588,7 +1546,6 @@ def draw_game(game):
             game.screen.blit(scaled, hand_rect.topleft)
 
 
-    # Отрисовка компьютера
     computer_screen_rect = None
     if game.computer and game.computer_rect:
         computer_screen_rect = game.computer_rect.move(-game.camera_x, -game.camera_y)
@@ -1760,24 +1717,20 @@ def draw_game(game):
         game.tasks_popup_rect = None
         
     if game.show_save_prompt:
-        # Полупрозрачный фон
         overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
         overlay.set_alpha(128)
         overlay.fill(BLACK)
         game.screen.blit(overlay, (0, 0))
         
-        # Диалоговое окно
         dialog_rect = pygame.Rect(SCREEN_WIDTH//2 - 150, SCREEN_HEIGHT//2 - 50, 300, 120)
         pygame.draw.rect(game.screen, DARK_GRAY, dialog_rect)
         pygame.draw.rect(game.screen, WHITE, dialog_rect, 3)
         
-        # Текст вопроса
         question_font = pygame.font.Font(None, 32)
         question_text = question_font.render("Сохранить игру?", True, WHITE)
         question_rect = question_text.get_rect(center=(SCREEN_WIDTH//2, SCREEN_HEIGHT//2 - 10))
         game.screen.blit(question_text, question_rect)
         
-        # Кнопки диалога
         for button in game.save_prompt_buttons:
             button.draw(game.screen)
 

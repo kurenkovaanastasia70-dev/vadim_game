@@ -45,7 +45,7 @@ def main():
     assert approx(game.player_sanity, expected), (game.player_sanity, expected)
     assert game.player_sanity >= SANITY_SETUP_FLOOR
 
-    # Как в Phasmophobia: включённый фонарик НЕ останавливает пассивный drain.
+    # Фонарик не останавливает расход рассудка.
     game.inventory["фонарик"] = True
     game.flashlight_on = True
     lit_before = game.player_sanity
@@ -55,7 +55,7 @@ def main():
     assert approx(game.player_sanity, expected_with_light), (game.player_sanity, expected_with_light)
     assert game.player_sanity < lit_before
 
-    # Свеча (firelight) сильно снижает пассивный drain.
+    # Свеча уменьшает расход рассудка.
     game.spawn_lit_candle(game.player_rect.centerx, game.player_rect.centery)
     assert game.is_near_firelight()
     candle_before = game.player_sanity
@@ -77,11 +77,11 @@ def main():
     game.drain_sanity(10, reason="test")
     assert approx(game.player_sanity, 40.0, eps=0.001)
 
-    # restore_sanity остаётся как общий API (предмета «таблетки» больше нет).
+    # Восстановление ограничено максимумом рассудка.
     restored = game.restore_sanity(35, reason="test")
     assert approx(restored, 75.0, eps=0.001)
 
-    # Анонс конца setup: баннер + радио, без старого toast-only.
+    # Окончание подготовки: баннер и радио.
     game.setup_phase_ticks = 1
     game.tick_sanity()
     assert game.setup_phase_ticks == 0

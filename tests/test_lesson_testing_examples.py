@@ -1,8 +1,3 @@
-"""Учебные примеры разных видов тестов для урока.
-
-Каждый тест намеренно короткий и показывает один сценарий:
-unit, integration, functional, smoke и regression.
-"""
 
 import os
 import tempfile
@@ -24,7 +19,6 @@ from main_work import Game
 class LessonTestingExamples(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Тесты не должны зависеть от порядка запуска других test-модулей.
         pygame.init()
         pygame.display.set_mode((1, 1))
 
@@ -34,12 +28,10 @@ class LessonTestingExamples(unittest.TestCase):
         return game
 
     def test_unit_level_catalog_rule(self):
-        """Unit: проверяем одно небольшое правило без создания игры."""
         self.assertEqual(get_next_level_id("level_1"), "level_2")
         self.assertIsNone(get_next_level_id("level_2"))
 
     def test_integration_save_and_load(self):
-        """Integration: Game взаимодействует с JSON-сохранением."""
         with tempfile.TemporaryDirectory() as temp_dir:
             save_path = os.path.join(temp_dir, "save.json")
             game = self.new_game()
@@ -55,7 +47,6 @@ class LessonTestingExamples(unittest.TestCase):
             self.assertEqual(restored.player_money, 77)
 
     def test_functional_level_transition(self):
-        """Functional: проверяем пользовательский сценарий перехода."""
         game = self.new_game()
         game.current_level_id = "level_1"
         game.player_level = 1
@@ -67,7 +58,6 @@ class LessonTestingExamples(unittest.TestCase):
         self.assertEqual(game.state, GameState.GAME)
 
     def test_smoke_level_can_start_and_render(self):
-        """Smoke: главный игровой сценарий запускается и рисует кадры."""
         game = self.new_game()
         game.load_level_by_id("level_1")
 
@@ -79,7 +69,6 @@ class LessonTestingExamples(unittest.TestCase):
         self.assertIsNotNone(game.player_rect)
 
     def test_regression_corrupt_save_is_safe(self):
-        """Regression: повреждённое сохранение не ломает запуск игры."""
         with tempfile.TemporaryDirectory() as temp_dir:
             save_path = os.path.join(temp_dir, "save.json")
             with open(save_path, "w", encoding="utf-8") as save_file:
