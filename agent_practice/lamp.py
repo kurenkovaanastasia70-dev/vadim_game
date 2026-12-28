@@ -1,5 +1,3 @@
-"""Independent lamp visualization; students implement only lamp_policy.py."""
-
 from __future__ import annotations
 
 import tkinter as tk
@@ -20,16 +18,15 @@ class LampApp:
         self.history = tk.StringVar()
         self.reset_model()
 
-        root.title("Практика 2 · Автоматическая лампа")
+        root.title("Автоматическая лампа")
         root.geometry("570x440")
         root.minsize(490, 400)
         frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="Автоматическая лампа", font=("Segoe UI", 22, "bold")).pack(anchor="w")
-        ttk.Label(
-            frame, text="Правила ученик пишет в lamp_policy.py. Здесь уже готова визуализация.",
-            wraplength=520,
-        ).pack(anchor="w", pady=(2, 14))
+        ttk.Label(frame, text="Проверьте, как освещение влияет на решение агента.").pack(
+            anchor="w", pady=(2, 14)
+        )
         self.canvas = tk.Canvas(frame, height=180, highlightthickness=0)
         self.canvas.pack(fill="x")
         ttk.Checkbutton(frame, text="На улице темно", variable=self.dark, command=self.refresh).pack(
@@ -50,7 +47,6 @@ class LampApp:
 
     def step(self) -> None:
         result = self.agent.step(Observation({"dark": self.dark.get()}))
-        # Библиотека выбирает намерение; приложение меняет свет.
         if result.decision.intent == "включить":
             self.lamp_is_lit = True
         elif result.decision.intent == "выключить":
@@ -85,7 +81,7 @@ class LampApp:
             f"{item.before.state} → {item.after.state}: "
             f"{item.decision.intent} ({item.decision.reason})"
             for item in steps
-        ) or "Пока нет решений. Добавьте правила и сделайте шаг.")
+        ) or "Пока нет решений. Сделайте шаг агента.")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,7 @@
-"""Готовая политика теплицы для сравнения с решением ученика."""
-
 from autonomous_agents import NumberCondition, Rule, RulePolicy
 
 
 def make_policy() -> RulePolicy:
-    """Выбирает намерение; полив выполняет приложение greenhouse.py."""
     return RulePolicy(
         [
             Rule(

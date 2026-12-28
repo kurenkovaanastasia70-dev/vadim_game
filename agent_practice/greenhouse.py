@@ -1,5 +1,3 @@
-"""Guided example: a greenhouse controller using the installed agent library."""
-
 from __future__ import annotations
 
 import tkinter as tk
@@ -20,8 +18,6 @@ else:
 
 
 class Greenhouse:
-    """The small application around the policy: sensors and real effects."""
-
     def __init__(self) -> None:
         self.moisture = 45
         self.tank_full = True
@@ -40,7 +36,6 @@ class Greenhouse:
         self.pending_outcome = None
         result = self.agent.step(observation)
         if result.decision.intent == "полить":
-            # Только приложение меняет влажность и сообщает результат на следующем шаге.
             if self.tank_full:
                 self.moisture = min(100, self.moisture + 25)
                 self.pending_outcome = ActionOutcome("полить", True, "вода_добавлена")
@@ -58,7 +53,7 @@ class GreenhouseApp:
         self.status_var = tk.StringVar()
         self.history_var = tk.StringVar()
 
-        root.title("Практика 1 · Умная теплица")
+        root.title("Умная теплица")
         root.geometry("620x550")
         root.minsize(540, 500)
         frame = ttk.Frame(root, padding=18)

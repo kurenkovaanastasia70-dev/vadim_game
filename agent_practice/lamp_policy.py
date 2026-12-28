@@ -1,5 +1,3 @@
-"""Готовая политика лампы для сравнения с решением ученика."""
-
 from autonomous_agents import Rule, RulePolicy
 
 

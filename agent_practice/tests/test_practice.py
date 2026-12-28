@@ -1,5 +1,3 @@
-"""Meaningful checks for both lesson policies without opening GUI windows."""
-
 import unittest
 
 from autonomous_agents import AgentContext, AgentRuntime, Observation
